@@ -39,6 +39,8 @@ function classifyPath(rawPath) {
     '.gitlab-ci.yml',
     'package.json',
     'package-lock.json',
+    'bun.lock',
+    'server.js',
     'assets/css/custom.dev.css',
   ]);
 
@@ -49,6 +51,7 @@ function classifyPath(rawPath) {
   const excludedPrefixes = [
     '.git/',
     '.github/',
+    '.aistudio/',
     'scripts/',
     'node_modules/',
     '_codex_screens/',
@@ -62,7 +65,7 @@ function classifyPath(rawPath) {
     return { path, deploy: false, reason: 'non-public' };
   }
 
-  if (/\.(?:md|py)$/.test(path)) {
+  if (/\.(?:md|py|test\.mjs)$/.test(path)) {
     return { path, deploy: false, reason: 'non-public' };
   }
 

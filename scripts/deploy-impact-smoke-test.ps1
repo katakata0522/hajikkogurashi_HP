@@ -33,6 +33,10 @@ foreach ($path in $deployCases) {
 $ignoredCases = @(
     'README.md',
     'package-lock.json',
+    'bun.lock',
+    'server.js',
+    'assets/js/site-shell.test.mjs',
+    '.aistudio/artifacts/preview.png',
     'scripts/static-site-smoke-test.ps1',
     'scripts/deploy-security-smoke-test.ps1',
     '.github/workflows/link-checker.yml',

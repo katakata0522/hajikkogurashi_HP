@@ -9,5 +9,9 @@ test-results/
 # Visual review artifacts are kept in Git history, not the active tree
 _codex_screens/
 
+# AI Studio exports contain private review artifacts and a Bun preview lock.
+/.aistudio/
+/bun.lock
+
 # Generated only during production deployment
 deploy-version.txt

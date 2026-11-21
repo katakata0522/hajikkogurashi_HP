@@ -4,7 +4,7 @@ set -euo pipefail
 script="$(cd "$(dirname "$0")" && pwd)/stage-public.sh"
 fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
-mkdir -p "$fixture/source/assets/css"
+mkdir -p "$fixture/source/assets/css" "$fixture/source/assets/js"
 cd "$fixture/source"
 printf 'home' > index.html
 printf 'style' > assets/css/custom.css
@@ -24,6 +24,8 @@ VERIFIED_DIGEST=$(sed -n 's/^digest=//p' "$GITHUB_OUTPUT")
 export VERIFIED_DIGEST
 touch -d '2020-01-01' index.html
 printf 'private' > README.md
+mkdir -p .aistudio/artifacts
+touch .aistudio/artifacts/preview.png bun.lock server.js server.test.mjs assets/js/site-shell.test.mjs
 stage
 grep -Fxq 'reuse=true' "$GITHUB_OUTPUT"
 

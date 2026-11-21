@@ -15,12 +15,12 @@
   <meta property="og:title" content="私たちについて | Corner Neighbor公式ホームページ" />
   <meta property="og:description" content="ゲーム制作サークル「Corner Neighbor」の活動目的や夢を紹介します。インディーゲームクリエイターとして東京ゲームショウ（TGS）を目指す日々の熱い活動方針を掲載中！" />
   <meta property="og:url" content="https://hajikkoroom.xsrv.jp/aboutus.html" />
-  <meta property="og:image" content="https://hajikkoroom.xsrv.jp/assets/images/pic01.webp" />
+  <meta property="og:image" content="https://hajikkoroom.xsrv.jp/assets/images/banner.webp" />
   <meta property="og:image:alt" content="私たちについて" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="私たちについて | Corner Neighbor公式ホームページ" />
   <meta name="twitter:description" content="ゲーム制作サークル「Corner Neighbor」の活動目的や夢を紹介します。インディーゲームクリエイターとして東京ゲームショウ（TGS）を目指す日々の熱い活動方針を掲載中！" />
-  <meta name="twitter:image" content="https://hajikkoroom.xsrv.jp/assets/images/pic01.webp" />
+  <meta name="twitter:image" content="https://hajikkoroom.xsrv.jp/assets/images/banner.webp" />
 
   <!-- Structured Data JSON-LD -->
   <script type="application/ld+json">
@@ -1259,101 +1259,7 @@
     <span class="btn-pixel-top-text">TOP</span>
   </button>
 
-  <script>
-    // 1. Readability Utilities (Font Mode ABC + Font Size: lg default)
-    (function() {
-      let currentFontMode = document.documentElement.getAttribute('data-font-mode') || 'pixel';
-      let currentFontSize = document.documentElement.getAttribute('data-font-size') || 'lg';
-      try {
-        currentFontMode = localStorage.getItem('cn_font_mode') || currentFontMode;
-        currentFontSize = localStorage.getItem('cn_font_size_v2') || currentFontSize;
-      } catch (e) {}
-      document.documentElement.setAttribute('data-font-mode', currentFontMode);
-      document.documentElement.setAttribute('data-font-size', currentFontSize);
-
-      function syncReadabilityUI() {
-        const isStandard = currentFontMode === 'standard';
-        const isLarge = currentFontSize === 'lg';
-
-        document.querySelectorAll('.js-font-mode-toggle').forEach(btn => {
-          btn.classList.toggle('active', isStandard);
-          btn.classList.toggle('is-active', isStandard);
-          btn.setAttribute('aria-pressed', isStandard ? 'true' : 'false');
-          btn.setAttribute('title', isStandard ? '現在：くっきり標準文字（クリックでドット文字に戻す）' : '現在：ドット文字（クリックで読みやすい標準文字にする）');
-        });
-
-        document.querySelectorAll('.js-font-size-toggle').forEach(btn => {
-          btn.classList.toggle('active', isLarge);
-          btn.classList.toggle('is-active', isLarge);
-          btn.setAttribute('aria-pressed', isLarge ? 'true' : 'false');
-          btn.setAttribute('title', isLarge ? '現在：快適大サイズ（クリックでコンパクト表示）' : '現在：コンパクト表示（クリックで大サイズ表示）');
-        });
-      }
-
-      window.addEventListener('DOMContentLoaded', () => {
-        syncReadabilityUI();
-
-        document.querySelectorAll('.js-font-mode-toggle').forEach(btn => {
-          btn.addEventListener('click', () => {
-            currentFontMode = currentFontMode === 'standard' ? 'pixel' : 'standard';
-            document.documentElement.setAttribute('data-font-mode', currentFontMode);
-            try { localStorage.setItem('cn_font_mode', currentFontMode); } catch (e) {}
-            syncReadabilityUI();
-          });
-        });
-
-        document.querySelectorAll('.js-font-size-toggle').forEach(btn => {
-          btn.addEventListener('click', () => {
-            currentFontSize = currentFontSize === 'lg' ? 'md' : 'lg';
-            document.documentElement.setAttribute('data-font-size', currentFontSize);
-            try {
-              localStorage.setItem('cn_font_size_v2', currentFontSize);
-              localStorage.setItem('cn_font_size', currentFontSize);
-            } catch (e) {}
-            syncReadabilityUI();
-          });
-        });
-
-        // 2. Mobile Drawer Toggle
-        const menuBtn = document.getElementById('btn-mobile-menu');
-        const drawer = document.getElementById('mobile-nav-drawer');
-        if (menuBtn && drawer) {
-          menuBtn.addEventListener('click', () => {
-            const isOpen = drawer.classList.toggle('open');
-            menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-          });
-          drawer.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-              drawer.classList.remove('open');
-              menuBtn.setAttribute('aria-expanded', 'false');
-            });
-          });
-          document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && drawer.classList.contains('open')) {
-              drawer.classList.remove('open');
-              menuBtn.setAttribute('aria-expanded', 'false');
-              menuBtn.focus();
-            }
-          });
-        }
-
-        // 3. Back to Top Button
-        const btnTop = document.getElementById('btn-back-to-top');
-        if (btnTop) {
-          window.addEventListener('scroll', () => {
-            if (window.scrollY > 280) {
-              btnTop.classList.add('visible');
-            } else {
-              btnTop.classList.remove('visible');
-            }
-          }, { passive: true });
-          btnTop.addEventListener('click', () => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          });
-        }
-      });
-    })();
-  </script>
+  <script src="/assets/js/site-shell.js" defer></script>
 
 </body>
 </html>

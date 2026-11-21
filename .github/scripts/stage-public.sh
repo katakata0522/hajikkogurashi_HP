@@ -11,6 +11,10 @@ rsync -a \
   --exclude "_codex_screens/" \
   --exclude "package.json" \
   --exclude "package-lock.json" \
+  --exclude "/bun.lock" \
+  --exclude "/.aistudio/" \
+  --exclude "/server.js" \
+  --exclude "*.test.mjs" \
   --exclude "playwright-report/" \
   --exclude "test-results/" \
   --exclude "assets/css/custom.dev.css" \

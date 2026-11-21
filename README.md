@@ -108,6 +108,13 @@ Xserver に置くのは、基本的にこのリポジトリ直下の静的ファ
 
 記録がない場合や照合が一致しない場合は、該当する検査を配信前に実行します。手動配信・再実行・障害復旧では全検査を実行し、本番の版表示とゲームの実URLは配信のたびに確認します。
 
+## Google AI Studio で編集したとき
+
+1. 編集を始める前に「設定 → GitHub」で接続先が `katakata0522/hajikkogurashi_HP` か確認し、前回の公開後に GitHub 側で進んだ変更があれば取り込みます。アプリに未送信の編集がある場合は先に ZIP を保存します。
+2. このサイトの `main` に反映するには `hp-release-checks` の合格が必要です。AI Studio の送信先が `main` と表示されているときは、Code タブの **Export options → Download as .zip file** から編集を保存します。「設定 → GitHub → changed files」で対象ファイルを確認できます。
+3. 最新の `main` と ZIP を比較し、今回編集したファイルだけを作業ブランチに取り込みます。ZIP にないファイルも GitHub 側に残します。依存関係を変更したときは、このリポジトリの `package-lock.json` を npm で更新します。AI Studio の作業画像は `.aistudio/` に入ります。
+4. 上記の「自動テスト後のmain反映」に従い、PR または `verified/` ブランチを使います。本番の `deploy-version.txt` に検証済みの SHA が表示されれば公開完了です。
+
 ## 配信が失敗した後の動き
 
 main が更新されるたびに、GitHub Actions の「Deploy Static Site to Xserver」が直前の配信結果を確認します。失敗・中断した場合は、次の更新が README だけでも最新の main を検証して全体を再配信します。次の更新を待たずに復旧する場合は、失敗したステップの原因を確認してから、このワークフローを main で手動実行します。

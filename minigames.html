@@ -1087,7 +1087,7 @@
   </style>
 </head>
 
-<body>
+<body data-shell-sfx="true">
   <!-- Pixel Sparkle Accents -->
   <svg style="position:absolute; top: 8px; left: 8px; width: 48px; height: 95px; pointer-events:none; z-index:2;" viewBox="0 0 48 95" shape-rendering="crispEdges">
     <rect x="6" y="2" width="2" height="10" fill="#ff66d9"/>
@@ -2225,168 +2225,35 @@
     </button>
   </div>
 
+  <script src="/assets/js/site-shell.js" defer></script>
   <script>
-    (function() {
-      // 1. Retro Synth Audio Utility
-      let audioCtx = null;
-      function getAudioContext() {
-        if (!audioCtx) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) audioCtx = new AudioContextClass();
-        }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
-        return audioCtx;
-      }
+    window.addEventListener('DOMContentLoaded', () => {
+      const playSfx = (type) => {
+        if (window.CornerNeighborShell) window.CornerNeighborShell.play8BitSound(type);
+      };
 
-      function play8BitSound(type) {
-        try {
-          const ctx = getAudioContext();
-          if (!ctx) return;
-          const now = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.connect(gain);
-          gain.connect(ctx.destination);
+      const filterBtns = document.querySelectorAll('.filter-tab-btn');
+      const cards = document.querySelectorAll('.arcade-card');
 
-          if (type === 'select') {
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(440, now);
-            osc.frequency.setValueAtTime(880, now + 0.05);
-            gain.gain.setValueAtTime(0.08, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-            osc.start(now);
-            osc.stop(now + 0.12);
-          } else if (type === 'tab') {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(587.33, now);
-            gain.gain.setValueAtTime(0.06, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-            osc.start(now);
-            osc.stop(now + 0.08);
-          }
-        } catch (e) {}
-      }
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playSfx('tab');
+          const target = btn.getAttribute('data-filter');
 
-      // 2. Readability Controls (ABC Font Mode & A Font Size: lg default)
-      let currentFontMode = document.documentElement.getAttribute('data-font-mode') || 'pixel';
-      let currentFontSize = document.documentElement.getAttribute('data-font-size') || 'lg';
+          filterBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
 
-      function syncReadabilityUI() {
-        const isStandard = currentFontMode === 'standard';
-        const isLg = currentFontSize === 'lg';
-
-        document.querySelectorAll('.js-font-mode-toggle').forEach(btn => {
-          btn.classList.toggle('is-active', isStandard);
-          btn.setAttribute('aria-pressed', isStandard ? 'true' : 'false');
-          btn.title = isStandard ? 'フォント切替（現在: 標準文字 / クリックでドット文字）' : 'フォント切替（現在: ドット文字 / クリックで標準文字）';
-        });
-
-        document.querySelectorAll('.js-font-size-toggle').forEach(btn => {
-          btn.classList.toggle('is-active', isLg);
-          btn.setAttribute('aria-pressed', isLg ? 'true' : 'false');
-          btn.title = isLg ? '文字サイズ切替（現在: 快適大サイズ / クリックでコンパクト表示）' : '文字サイズ切替（現在: コンパクト表示 / クリックで大サイズ表示）';
-        });
-      }
-
-      window.addEventListener('DOMContentLoaded', () => {
-        syncReadabilityUI();
-
-        document.querySelectorAll('.js-font-mode-toggle').forEach(btn => {
-          btn.addEventListener('click', () => {
-            play8BitSound('select');
-            currentFontMode = currentFontMode === 'standard' ? 'pixel' : 'standard';
-            document.documentElement.setAttribute('data-font-mode', currentFontMode);
-            try { localStorage.setItem('cn_font_mode', currentFontMode); } catch (e) {}
-            syncReadabilityUI();
+          cards.forEach((card) => {
+            const cat = card.getAttribute('data-category');
+            card.classList.toggle('is-hidden', target !== 'all' && cat !== target);
           });
         });
-
-        document.querySelectorAll('.js-font-size-toggle').forEach(btn => {
-          btn.addEventListener('click', () => {
-            play8BitSound('select');
-            currentFontSize = currentFontSize === 'lg' ? 'md' : 'lg';
-            document.documentElement.setAttribute('data-font-size', currentFontSize);
-            try {
-              localStorage.setItem('cn_font_size_v2', currentFontSize);
-              localStorage.setItem('cn_font_size', currentFontSize);
-            } catch (e) {}
-            syncReadabilityUI();
-          });
-        });
-
-        // 3. Filter Tabs (All / Mobile / PC)
-        const filterBtns = document.querySelectorAll('.filter-tab-btn');
-        const cards = document.querySelectorAll('.arcade-card');
-
-        filterBtns.forEach(btn => {
-          btn.addEventListener('click', () => {
-            play8BitSound('tab');
-            const target = btn.getAttribute('data-filter');
-
-            filterBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            cards.forEach(card => {
-              const cat = card.getAttribute('data-category');
-              if (target === 'all' || cat === target) {
-                card.classList.remove('is-hidden');
-              } else {
-                card.classList.add('is-hidden');
-              }
-            });
-          });
-        });
-
-        // 4. Play Button Retro SFX
-        document.querySelectorAll('.js-play-sfx').forEach(btn => {
-          btn.addEventListener('click', () => {
-            play8BitSound('select');
-          });
-        });
-
-        // 5. Mobile Drawer Toggle
-        const menuBtn = document.getElementById('btn-mobile-menu');
-        const drawer = document.getElementById('mobile-nav-drawer');
-        if (menuBtn && drawer) {
-          menuBtn.addEventListener('click', () => {
-            play8BitSound('select');
-            const isOpen = drawer.classList.toggle('open');
-            menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-          });
-          drawer.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-              drawer.classList.remove('open');
-              menuBtn.setAttribute('aria-expanded', 'false');
-            });
-          });
-          document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && drawer.classList.contains('open')) {
-              drawer.classList.remove('open');
-              menuBtn.setAttribute('aria-expanded', 'false');
-              menuBtn.focus();
-            }
-          });
-        }
-
-        // 6. Back to Top Button
-        const btnTop = document.getElementById('btn-back-to-top');
-        if (btnTop) {
-          window.addEventListener('scroll', () => {
-            if (window.scrollY > 280) {
-              btnTop.classList.add('visible');
-            } else {
-              btnTop.classList.remove('visible');
-            }
-          }, { passive: true });
-          btnTop.addEventListener('click', () => {
-            play8BitSound('select');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          });
-        }
       });
-    })();
+
+      document.querySelectorAll('.js-play-sfx').forEach((btn) => {
+        btn.addEventListener('click', () => playSfx('select'));
+      });
+    });
   </script>
 </body>
 </html>
