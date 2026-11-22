@@ -1,5 +1,7 @@
 # Corner Neighbor公式サイト
 
+**AI Studio での更新手順**　My apps でピン留めした「はじっこぐらしHP（編集・Push用）」を開いて編集します。右上の GitHub で送信先が `verified/ai-studio` であることを確認し、**Push changes to GitHub** を押すと変更が保存されます。サイトの変更は、自動テストに合格した版を `main` に反映すると公開されます。
+
 このリポジトリは、`HTML + CSS + JavaScript` だけで管理する静的サイトです。  
 今後は **Jekyll 用の `.md` や `_includes` は触らず**、公開用の `html` を直接編集します。
 
