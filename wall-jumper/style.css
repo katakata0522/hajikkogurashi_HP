@@ -18,6 +18,7 @@ body {
     justify-content: center;
     align-items: center;
     height: 100vh;
+    height: 100dvh;
     touch-action: manipulation;
     overflow: hidden;
 }
@@ -27,6 +28,7 @@ body {
     width: 100%;
     max-width: 400px;
     height: 100vh;
+    height: 100dvh;
     max-height: 700px;
     background-color: #000;
     overflow: hidden;
@@ -53,6 +55,7 @@ body {
 @media (max-width: 450px) {
     #game-container {
         max-height: 100vh;
+        max-height: 100dvh;
         border: none;
     }
 }
@@ -247,12 +250,6 @@ button.secondary {
 
 .back-link {
     margin-top: 20px;
-    from { opacity: 0.5; }
-    to { opacity: 1; }
-}
-
-.back-link {
-    margin-top: 20px;
     color: rgba(255,255,255,0.4);
     text-decoration: none;
     font-size: 12px;
@@ -311,4 +308,12 @@ button.secondary {
     0% { opacity: 0; transform: scale(0.96); }
     25% { opacity: 1; transform: scale(1); }
     100% { opacity: 0; transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

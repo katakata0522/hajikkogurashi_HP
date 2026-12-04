@@ -44,7 +44,7 @@ assert.match(
 
 assert.match(
   script,
-  /confirm\('記録をリセットしますか？'\)/,
+  /resetConfirmTimer[\s\S]*もう一度押すと記録をリセットします/,
   'record reset should require confirmation'
 );
 

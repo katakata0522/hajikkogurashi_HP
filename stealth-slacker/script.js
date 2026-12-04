@@ -53,7 +53,12 @@ class AudioManager {
         this.masterGain = null;
         this.isWorking = false;
         this.isSlacking = false;
-        this.isMuted = localStorage.getItem('katakata-minigames-mute') === 'true';
+        this.isMuted = false;
+        try {
+            this.isMuted = localStorage.getItem('katakata-minigames-mute') === 'true';
+        } catch (_) {
+            this.isMuted = false;
+        }
         this.soundTimer = 0;
     }
 
@@ -209,6 +214,7 @@ class UIManager {
         this.rankTextEl = document.getElementById('rank-text');
         this.shareBtn = document.getElementById('share-btn');
         this.shareFeedbackTimer = null;
+        this.gameOverTimer = null;
 
         this.darkModeToggle = document.getElementById('dark-mode-toggle');
         this.darkModeLabel = document.querySelector('.dark-mode-label');
@@ -217,7 +223,12 @@ class UIManager {
     }
 
     initDarkMode() {
-        const savedDark = localStorage.getItem('stealth-slacker-darkmode') === 'true';
+        let savedDark = false;
+        try {
+            savedDark = localStorage.getItem('stealth-slacker-darkmode') === 'true';
+        } catch (_) {
+            savedDark = false;
+        }
         if (this.darkModeToggle) {
             this.darkModeToggle.checked = savedDark;
             this.applyDarkMode(savedDark);
@@ -245,6 +256,8 @@ class UIManager {
     }
 
     startGameUI() {
+        clearTimeout(this.gameOverTimer);
+        this.gameOverTimer = null;
         if (this.startScreen) this.startScreen.classList.remove('active');
         if (this.resultScreen) this.resultScreen.classList.remove('active');
         if (this.scoreHud) this.scoreHud.classList.remove('hidden');
@@ -344,7 +357,9 @@ class UIManager {
             }
         }
 
-        setTimeout(() => {
+        clearTimeout(this.gameOverTimer);
+        this.gameOverTimer = setTimeout(() => {
+            this.gameOverTimer = null;
             if (this.resultScreen) this.resultScreen.classList.add('active');
         }, 300);
     }
@@ -476,11 +491,10 @@ class GameController {
             });
         }
 
-        window.addEventListener('mouseup', (e) => { handleUp(e); handleDoubleTap(); });
-        window.addEventListener('touchend', (e) => { handleUp(e); handleDoubleTap(); }, { passive: false });
+        window.addEventListener('mouseup', (e) => { handleUp(e); if (!isUiControlEvent(e)) handleDoubleTap(); });
+        window.addEventListener('touchend', (e) => { handleUp(e); if (!isUiControlEvent(e)) handleDoubleTap(); }, { passive: false });
         window.addEventListener('touchcancel', handleUp, { passive: false });
-        window.addEventListener('pointerleave', handleUp, { passive: false });
-        window.addEventListener('pointerout', handleUp, { passive: false });
+        document.documentElement.addEventListener('mouseleave', handleUp);
 
         window.addEventListener('keydown', (e) => {
             if (e.code === 'Space') {
@@ -506,6 +520,7 @@ class GameController {
             }
         });
         document.addEventListener('visibilitychange', () => {
+            this.lastTime = 0;
             if (document.hidden && this.gameState === STATE.PLAYING) {
                 this.stopSlacking();
             }
@@ -1037,13 +1052,14 @@ class GameController {
                 "「瞑想による生産性向上のアプローチです！」",
                 "「画面のバグをデバッグしていただけです！」",
                 "「気絶していました。」",
-                "「息を止めて気気配を消したつもりでした…」"
+                "「息を止めて気配を消したつもりでした…」"
             ];
             reasonText = "言い訳：" + excuses[Math.floor(Math.random() * excuses.length)];
         }
 
         const rankName = this.ui.rankTextEl ? this.ui.rankTextEl.innerText : '社畜';
-        const text = `上司の目を盗んで【${Math.floor(this.score)}】サボりました。バレてクビになりました。 称号：[${rankName}]\n${reasonText}`;
+        const outcomeText = this.deathReason === 'karoushi' ? '過労で倒れました。' : 'バレてクビになりました。';
+        const text = `上司の目を盗んで【${Math.floor(this.score)}】サボりました。${outcomeText} 称号：[${rankName}]\n${reasonText}`;
         const url = "https://hajikkoroom.xsrv.jp/stealth-slacker/";
         const hashtags = "限界ステルスサボタージュ,CornerNeighbor";
         const shareText = `${text}\n${url}\n#限界ステルスサボタージュ #CornerNeighbor`;

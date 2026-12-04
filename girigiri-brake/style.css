@@ -28,6 +28,7 @@ body {
     overflow: hidden;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -42,6 +43,7 @@ body {
     background: linear-gradient(180deg, #141e30 0%, #243b55 100%);
     box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
     overflow: hidden;
+    touch-action: manipulation;
 }
 
 .background-grid {
@@ -504,4 +506,17 @@ canvas {
     border-color: rgba(255, 65, 108, 0.6);
     color: var(--primary-color);
     box-shadow: 0 0 8px rgba(255, 65, 108, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo-container,
+    .blink {
+        animation: none !important;
+    }
+    .screen,
+    .cyber-btn,
+    .sound-mute-label,
+    .hud-sound-btn {
+        transition: none !important;
+    }
 }

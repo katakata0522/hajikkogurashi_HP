@@ -24,6 +24,7 @@ body {
     justify-content: center;
     align-items: center;
     height: 100vh;
+    height: 100dvh;
     width: 100vw;
     overflow: hidden;
     font-family: var(--font-pop);
@@ -495,4 +496,17 @@ body {
     50% { opacity: 0; }
 }
 
-/* --- 残業モード（ダークモード）トグル --- */
+@media (prefers-reduced-motion: reduce) {
+    .hint-text,
+    .tutorial-loop,
+    .tutorial-dot,
+    .blink {
+        animation: none !important;
+    }
+    .screen,
+    .cyber-btn,
+    .heart,
+    .toast {
+        transition: none !important;
+    }
+}

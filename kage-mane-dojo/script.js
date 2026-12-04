@@ -86,7 +86,6 @@ const elements = {
   resultTitle: document.getElementById('resultTitle'),
   resultLesson: document.getElementById('resultLesson'),
   rankText: document.getElementById('rankText'),
-  resultComment: document.getElementById('resultComment'),
   toast: document.getElementById('toast'),
   muteButton: document.getElementById('muteButton'),
   muteIcon: document.getElementById('muteIcon'),
@@ -271,9 +270,34 @@ function updateHud() {
   elements.progressLabel.textContent = `${state.inputIndex}/${state.sequence.length}`;
 }
 
+let directionFlashTimer = null;
+const buttonFlashTimers = new Map();
+
+function clearFlashEffects() {
+  if (directionFlashTimer) {
+    window.clearTimeout(directionFlashTimer);
+    directionFlashTimer = null;
+  }
+  buttonFlashTimers.forEach((timer) => window.clearTimeout(timer));
+  buttonFlashTimers.clear();
+  [elements.master, elements.student].forEach((actor) => {
+    if (!actor) return;
+    if (actor._flashTimer) {
+      window.clearTimeout(actor._flashTimer);
+      actor._flashTimer = null;
+    }
+    clearMoveClasses(actor);
+  });
+  if (elements.directionFlash) {
+    elements.directionFlash.classList.remove('show', 'correct-hint');
+  }
+  elements.dirButtons.forEach((btn) => btn.classList.remove('flash', 'error'));
+}
+
 function clearTimers() {
   state.timers.forEach((timer) => window.clearTimeout(timer));
   state.timers = [];
+  clearFlashEffects();
 }
 
 function setInputEnabled(enabled) {
@@ -327,18 +351,39 @@ function clearMoveClasses(character) {
 
 function flashDirection(actor, direction) {
   const button = elements.dirButtons.find((item) => item.dataset.direction === direction);
+  if (actor._flashTimer) {
+    window.clearTimeout(actor._flashTimer);
+  }
   clearMoveClasses(actor);
   actor.classList.add('active', `move-${direction}`);
+
+  if (directionFlashTimer) {
+    window.clearTimeout(directionFlashTimer);
+  }
   elements.directionFlash.textContent = DIRECTION_LABEL[direction];
   elements.directionFlash.classList.add('show');
-  button?.classList.add('flash');
+
+  if (button) {
+    if (buttonFlashTimers.has(button)) {
+      window.clearTimeout(buttonFlashTimers.get(button));
+    }
+    button.classList.add('flash');
+    buttonFlashTimers.set(button, window.setTimeout(() => {
+      button.classList.remove('flash');
+      buttonFlashTimers.delete(button);
+    }, 180));
+  }
 
   playHyoshigi();
 
-  window.setTimeout(() => {
+  actor._flashTimer = window.setTimeout(() => {
+    actor._flashTimer = null;
     clearMoveClasses(actor);
+  }, 180);
+
+  directionFlashTimer = window.setTimeout(() => {
+    directionFlashTimer = null;
     elements.directionFlash.classList.remove('show');
-    button?.classList.remove('flash');
   }, 180);
 }
 
@@ -444,7 +489,7 @@ function failLesson() {
   state.mode = 'result';
   setInputEnabled(false);
   const reached = state.lesson - 1;
-  const [rank, comment] = getRank(reached);
+  const [rank] = getRank(reached);
   
   elements.resultLesson.textContent = reached;
   elements.rankText.textContent = rank;
@@ -518,29 +563,31 @@ function handleDirection(direction) {
       triggerVibration([60, 40, 60]);
       
       // 0.65秒後に答え合わせ演出を解除し、もう一度お手本を最初から再生！(修行やり直し)
-      window.setTimeout(() => {
+      state.timers.push(window.setTimeout(() => {
         pressedButton?.classList.remove('error');
         elements.directionFlash.classList.remove('correct-hint');
-        
+        if (state.mode === 'paused') return;
+
         // 手数をリセットしてお手本を再スタート
         state.inputIndex = 0;
         showSequence();
-      }, 650);
-      
+      }, 650));
+
     } else {
       // --- 残機（ライフ）が尽きた場合（ゲームオーバー） ---
       elements.statusText.textContent = 'そこまで！';
-      
+
       // 最後の警告バイブレーションと、お寺の鐘「ゴーン...」を響かせる
       triggerVibration([80, 50, 80]);
       playKane();
-      
+
       // 0.65秒後に段位認定証画面へ遷移
-      window.setTimeout(() => {
+      state.timers.push(window.setTimeout(() => {
         pressedButton?.classList.remove('error');
         elements.directionFlash.classList.remove('correct-hint');
+        if (state.mode === 'paused') return;
         failLesson();
-      }, 650);
+      }, 650));
     }
     return;
   }
@@ -654,7 +701,7 @@ function bindEvents() {
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
     if (event.key === ' ' || event.key === 'Enter') {
-      if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      if (document.activeElement && ['BUTTON', 'INPUT', 'TEXTAREA', 'A'].includes(document.activeElement.tagName)) return;
       if (state.mode === 'result' || !elements.playScreen.classList.contains('active')) {
         event.preventDefault();
         startGame();
@@ -709,10 +756,18 @@ function initAudio() {
   if (!AudioContextClass) return; // Web Audio API 非対応の環境では安全に無視 (クラッシュ防止)
 
   if (!audioCtx) {
-    audioCtx = new AudioContextClass();
+    try {
+      audioCtx = new AudioContextClass();
+    } catch (_) {
+      audioCtx = null;
+      return;
+    }
   }
   if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume();
+    try {
+      const res = audioCtx.resume();
+      if (res && typeof res.catch === 'function') res.catch(() => {});
+    } catch (_) {}
   }
 }
 

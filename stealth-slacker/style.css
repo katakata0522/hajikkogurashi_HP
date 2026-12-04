@@ -33,6 +33,7 @@ body {
     overflow: hidden;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -216,7 +217,7 @@ canvas {
     visibility: hidden;
     transition: opacity 0.3s;
     background: rgba(255, 255, 255, 0.95);
-    pointer-events: auto;
+    pointer-events: none;
     overflow-y: auto; /* 内容がはみ出る場合はスクロール可能に */
     padding: 20px;
     touch-action: pan-y;
@@ -229,6 +230,7 @@ canvas {
 .screen.active {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
 }
 
 /* --- スタート画面（コミック風パネル） --- */
@@ -478,3 +480,28 @@ body.dark-mode .hint-text { background: rgba(255,255,255,0.7); color: #000; }
     border: 2px solid #555;
     font-size: 0.9rem;
 }
+
+.start-menu-btn {
+    margin-top: 10px;
+}
+
+#start-screen {
+    padding-top: 56px;
+}
+
+@media (max-width: 520px) {
+    .score-hud {
+        top: 54px;
+        padding: 8px 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bg-fever,
+    .hint-text,
+    .stress-bar-fill.danger,
+    .warning {
+        animation: none !important;
+    }
+}
+

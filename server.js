@@ -46,6 +46,7 @@ const BLOCKED_EXACT = new Set([
   '/package.json',
   '/package-lock.json',
   '/bun.lock',
+  '/metadata.json',
   '/server.js',
   '/server.test.mjs',
   '/.gitignore',

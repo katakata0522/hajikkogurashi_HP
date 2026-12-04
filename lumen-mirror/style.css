@@ -54,6 +54,7 @@ body {
     font-weight: 300;
     letter-spacing: 0.06em;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     display: flex;
     justify-content: center;
@@ -333,7 +334,7 @@ body {
     position: absolute;
     top: 0; left: 0;
     width: 100%; height: 100%;
-    background: rgba(5, 5, 8, 0.93);
+    background: rgba(5, 5, 8, 0.98);
     z-index: 100;
     display: flex;
     flex-direction: column;
@@ -358,9 +359,9 @@ body {
 }
 
 .title-logo h1 {
-    font-size: 36px;
+    font-size: clamp(22px, 6.8vw, 36px);
     font-weight: 300;       /* was 100 */
-    letter-spacing: 0.22em;
+    letter-spacing: clamp(0.1em, 2vw, 0.22em);
     margin-bottom: 12px;
     line-height: 1.2;
 }
@@ -738,7 +739,8 @@ body {
     margin-top: 14px;
     cursor: pointer;
     transition: color 0.3s;
-    padding: 6px 12px;
+    padding: 8px 14px;
+    min-height: 38px;
 }
 
 .flat-btn:hover {
@@ -2167,9 +2169,45 @@ body {
         font-size: 11px;
     }
 
+    .hud-sound-btn { min-width: 36px; min-height: 36px; font-size: 14px; padding: 4px 6px; }
     .info-chip-btn { min-height: 36px; }
     .info-chip-label { font-size: 10px; }
     .ink-meter-container { max-width: none; }
+
+    /* モバイル幅でもフッター4要素が右端ではみ出さず収まるように調整 */
+    #controls {
+        padding: 0 8px;
+        gap: 5px;
+    }
+
+    #controls .icon-btn {
+        min-height: 36px;
+        padding: 4px 2px;
+        gap: 3px;
+        font-size: 9px;
+        letter-spacing: 0.05em;
+    }
+
+    #controls .mode-indicator {
+        min-width: 48px;
+        padding: 5px 6px;
+        font-size: 8px;
+        letter-spacing: 0.08em;
+    }
+
+    #controls .control-btn {
+        min-height: 36px;
+        padding: 8px 10px;
+        font-size: 9px;
+        letter-spacing: 0.06em;
+    }
+
+    #controls .active-emit {
+        min-height: 36px;
+        padding: 8px 11px !important;
+        font-size: 9px !important;
+        letter-spacing: 0.08em !important;
+    }
 
     #app-layout.editing-mode #editor-controls {
         height: 86px;
@@ -2438,4 +2476,12 @@ body {
     background: rgba(255, 0, 127, 0.1);
     box-shadow: 0 0 12px rgba(255, 0, 127, 0.3);
     border-color: #ff007f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

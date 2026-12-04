@@ -48,7 +48,41 @@ let bestDistance = safeReadBestDistance();
 
 // Audio Context
 let audioCtx;
-let isMuted = localStorage.getItem('katakata-minigames-mute') === 'true';
+function safeReadMute() {
+    try {
+        return localStorage.getItem('katakata-minigames-mute') === 'true';
+    } catch (_) {
+        return false;
+    }
+}
+function safeWriteMute(muted) {
+    try {
+        localStorage.setItem('katakata-minigames-mute', String(muted));
+    } catch (_) {
+        // ミュート保存に失敗してもプレイは止めない。
+    }
+}
+let isMuted = safeReadMute();
+let deathRestartTimer = null;
+let newRecordTimer = null;
+let milestoneTimer = null;
+let rafId = null;
+
+function clearPendingTimers() {
+    if (deathRestartTimer !== null) {
+        clearTimeout(deathRestartTimer);
+        deathRestartTimer = null;
+    }
+    if (newRecordTimer !== null) {
+        clearTimeout(newRecordTimer);
+        newRecordTimer = null;
+    }
+    if (milestoneTimer !== null) {
+        clearTimeout(milestoneTimer);
+        milestoneTimer = null;
+    }
+}
+
 function initAudio() {
     try {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
@@ -57,7 +91,7 @@ function initAudio() {
             audioCtx = new AudioCtor();
         }
         if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
+            audioCtx.resume().catch(() => {});
         }
     } catch (_) {
         audioCtx = null;
@@ -172,7 +206,7 @@ function updateBestDistanceUI() {
 }
 
 function initGame() {
-    initAudio();
+    clearPendingTimers();
     updateBestDistanceUI();
     
     player.x = canvas.width / 2 - player.width / 2;
@@ -502,7 +536,11 @@ function update() {
                 popup.style.animation = 'none';
                 void popup.offsetWidth; 
                 popup.style.animation = 'popUp 2s ease-out forwards';
-                setTimeout(() => { popup.style.display = 'none'; }, 2000);
+                if (newRecordTimer !== null) clearTimeout(newRecordTimer);
+                newRecordTimer = setTimeout(() => {
+                    popup.style.display = 'none';
+                    newRecordTimer = null;
+                }, 2000);
             }
         }
         
@@ -514,7 +552,11 @@ function update() {
             milestoneDisplay.style.animation = 'none';
             void milestoneDisplay.offsetWidth;
             milestoneDisplay.style.animation = 'popUp 2s ease-out forwards';
-            setTimeout(() => { milestoneDisplay.style.display = 'none'; }, 2000);
+            if (milestoneTimer !== null) clearTimeout(milestoneTimer);
+            milestoneTimer = setTimeout(() => {
+                milestoneDisplay.style.display = 'none';
+                milestoneTimer = null;
+            }, 2000);
             nextMilestone += 50;
         }
     }
@@ -536,7 +578,9 @@ function update() {
         gameState = 'dead';
         pauseBtn.style.display = 'none';
         runFlash.classList.add('show');
-        setTimeout(() => {
+        if (deathRestartTimer !== null) clearTimeout(deathRestartTimer);
+        deathRestartTimer = setTimeout(() => {
+            deathRestartTimer = null;
             if (gameState === 'dead') {
                 gameState = 'playing';
                 pauseBtn.style.display = 'flex';
@@ -552,8 +596,17 @@ function update() {
     if (targetCameraY > 0) targetCameraY = 0; 
     cameraY += (targetCameraY - cameraY) * 0.1;
     
-    if (cameraY < platforms[platforms.length-1].y + 1000) {
+    if (platforms.length > 0 && cameraY < platforms[platforms.length - 1].y + 1000) {
         generateLevel(cameraY - 2000);
+    }
+
+    // Cull platforms and spikes far below the camera to prevent unbounded memory/CPU growth
+    const cullY = cameraY + canvas.height + 300;
+    while (platforms.length > 1 && platforms[0].y > cullY) {
+        platforms.shift();
+    }
+    while (spikes.length > 0 && spikes[0].y > cullY) {
+        spikes.shift();
     }
     
     player.trail.push({x: player.x, y: player.y});
@@ -595,7 +648,11 @@ function draw() {
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
     }
     
+    const viewTop = cameraY - 40;
+    const viewBottom = cameraY + canvas.height + 40;
+
     for (let p of platforms) {
+        if (p.y + p.height < viewTop || p.y > viewBottom) continue;
         ctx.fillStyle = '#2b2b35';
         ctx.fillRect(p.x, p.y, p.width, p.height);
         ctx.fillStyle = '#8b8b72';
@@ -607,8 +664,9 @@ function draw() {
     }
     
     for (let s of spikes) {
+        if (s.y + s.height < viewTop || s.y > viewBottom) continue;
         let isLeft = s.x === 0;
-        let numSpikes = Math.floor(s.height / 20);
+        let numSpikes = Math.max(1, Math.floor(s.height / 20));
         let spikeW = s.width;
         let spikeH = s.height / numSpikes;
 
@@ -711,8 +769,29 @@ let lastTimestamp = 0;
 const TIME_STEP = 1000 / 60; 
 let accumulatedTime = 0;
 
+function startLoop() {
+    if (rafId !== null) return;
+    lastTimestamp = 0;
+    accumulatedTime = 0;
+    rafId = requestAnimationFrame(gameLoop);
+}
+
+function stopLoop() {
+    if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+    }
+    lastTimestamp = 0;
+    accumulatedTime = 0;
+}
+
 function gameLoop(timestamp) {
-    requestAnimationFrame(gameLoop);
+    if (document.hidden) {
+        rafId = null;
+        lastTimestamp = 0;
+        return;
+    }
+    rafId = requestAnimationFrame(gameLoop);
     
     if (!lastTimestamp) {
         lastTimestamp = timestamp;
@@ -733,23 +812,40 @@ function gameLoop(timestamp) {
     draw();
 }
 
+function startRun() {
+    initAudio();
+    uiTitle.style.display = 'none';
+    uiInstruction.style.display = 'none';
+    startBtn.style.display = 'none';
+    const menuBtnTitle = document.getElementById('menu-btn-title');
+    if (menuBtnTitle) menuBtnTitle.style.display = 'none';
+    const muteContainer = document.getElementById('sound-mute-container');
+    if (muteContainer) muteContainer.style.display = 'none';
+    pauseScreen.style.display = 'none';
+    hud.style.display = 'flex';
+    pauseBtn.style.display = 'flex';
+    initGame();
+    gameState = 'playing';
+}
+
 function togglePause() {
     if (gameState === 'playing') {
         gameState = 'paused';
         pauseScreen.style.display = 'flex';
         pauseBtn.style.display = 'none';
-        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
     } else if (gameState === 'paused') {
         gameState = 'playing';
         pauseScreen.style.display = 'none';
         pauseBtn.style.display = 'flex';
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
 }
 
 pauseBtn.addEventListener('click', togglePause);
 resumeBtn.addEventListener('click', togglePause);
 quitBtn.addEventListener('click', () => {
+    clearPendingTimers();
     gameState = 'start';
     pauseScreen.style.display = 'none';
     uiTitle.style.display = 'block';
@@ -766,29 +862,20 @@ quitBtn.addEventListener('click', () => {
 });
 
 const handleJump = (e) => {
-    if (e.target.id === 'pause-btn' || e.target.closest('#pause-btn') || e.target.id === 'resume-btn' || e.target.id === 'quit-btn') return;
+    if (e.target && (e.target.id === 'pause-btn' || e.target.closest?.('#pause-btn') || e.target.id === 'resume-btn' || e.target.id === 'quit-btn')) return;
     
-    // キーボード操作（スペースキーのみ）
+    // キーボード操作
     if (e.type === 'keydown') {
         if (e.code === 'Space') {
             e.preventDefault();
             jump();
         } else if (e.code === 'KeyR') {
             e.preventDefault();
-            initGame();
-            gameState = 'playing';
-            hud.style.display = 'flex';
-            pauseBtn.style.display = 'flex';
-            pauseScreen.style.display = 'none';
+            startRun();
         } else if (e.code === 'KeyP' || e.code === 'Escape') {
-            if (gameState === 'playing') {
+            if (gameState === 'playing' || gameState === 'paused') {
                 e.preventDefault();
-                gameState = 'paused';
-                pauseScreen.style.display = 'flex';
-            } else if (gameState === 'paused') {
-                e.preventDefault();
-                gameState = 'playing';
-                pauseScreen.style.display = 'none';
+                togglePause();
             }
         }
     } else {
@@ -806,19 +893,17 @@ if (window.PointerEvent) {
 }
 window.addEventListener('keydown', handleJump);
 
-startBtn.addEventListener('click', () => {
-    initAudio();
-    gameState = 'playing';
-    uiTitle.style.display = 'none';
-    uiInstruction.style.display = 'none';
-    startBtn.style.display = 'none';
-    const menuBtnTitle = document.getElementById('menu-btn-title');
-    if (menuBtnTitle) menuBtnTitle.style.display = 'none';
-    const muteContainer = document.getElementById('sound-mute-container');
-    if (muteContainer) muteContainer.style.display = 'none';
-    hud.style.display = 'flex';
-    pauseBtn.style.display = 'flex';
-    initGame();
+startBtn.addEventListener('click', startRun);
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        if (gameState === 'playing') {
+            togglePause();
+        }
+        stopLoop();
+    } else {
+        startLoop();
+    }
 });
 
 initGame();
@@ -832,7 +917,7 @@ if (muteToggle) {
     muteToggle.checked = isMuted;
     muteToggle.addEventListener('change', (e) => {
         isMuted = e.target.checked;
-        localStorage.setItem('katakata-minigames-mute', String(isMuted));
+        safeWriteMute(isMuted);
     });
 }
 
@@ -851,4 +936,4 @@ if (menuBtnPause) {
 }
 
 draw();
-requestAnimationFrame(gameLoop);
+startLoop();

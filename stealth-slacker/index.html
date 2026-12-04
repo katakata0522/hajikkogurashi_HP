@@ -34,6 +34,11 @@
 
         <!-- UIレイヤー -->
         <div id="ui-layer">
+            <div class="sound-mute-container">
+                <input type="checkbox" id="sound-mute-toggle" class="sound-mute-checkbox">
+                <label for="sound-mute-toggle" id="sound-mute-label" class="sound-mute-label">音 ON 🔊</label>
+            </div>
+
             <div class="dark-mode-container">
                 <input type="checkbox" id="dark-mode-toggle" class="dark-mode-checkbox">
                 <label for="dark-mode-toggle" class="dark-mode-label">残業モード🌙</label>
@@ -68,6 +73,7 @@
                     <p class="warning">働きすぎるとストレスで死ぬぞ！！</p>
                 </div>
                 <button id="start-btn" class="comic-btn">出社する (START)</button>
+                <button id="menu-btn-title" class="comic-btn tertiary start-menu-btn">広場に戻る</button>
             </div>
 
             <!-- リザルト画面 -->

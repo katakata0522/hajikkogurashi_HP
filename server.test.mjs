@@ -26,6 +26,7 @@ async function withServer(fn) {
 
 test('isBlockedPath blocks sensitive repo files and allows public routes', () => {
   assert.equal(isBlockedPath('/package.json'), true);
+  assert.equal(isBlockedPath('/metadata.json'), true);
   assert.equal(isBlockedPath('/server.js'), true);
   assert.equal(isBlockedPath('/bun.lock'), true);
   assert.equal(isBlockedPath('/assets/js/site-shell.test.mjs'), true);

@@ -1444,11 +1444,16 @@ document.querySelectorAll('[data-game-id]').forEach(el => {
     if (!g) return;
 
     if (action === 'play') {
+      const shellApi = window.CornerNeighborShell;
+      const isSafe = shellApi && typeof shellApi.isSafeNavigationUrl === 'function'
+        ? shellApi.isSafeNavigationUrl(g.url)
+        : typeof g.url === 'string' && g.url.startsWith('/') && !g.url.startsWith('//');
+      if (!isSafe) return;
       play8BitSound('coin');
       showRetroToast(`🪙 [起動] 『${g.jpTitle}』を起動中...`);
       setTimeout(() => {
-        window.open(g.url, '_blank', 'noopener');
-      }, 240);
+        window.location.assign(g.url);
+      }, 140);
     } else {
       openCartridgeModal(gameId);
     }
@@ -1474,8 +1479,27 @@ if (btnEnterBase) {
     play8BitSound('select');
     const gamesSec = document.getElementById('games');
     if (gamesSec) {
-      gamesSec.scrollIntoView({ behavior: 'smooth' });
+      gamesSec.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     }
+  });
+}
+
+// Mobile Hero Pixel Art Camera Controls (desk / skyline / full)
+let activeHeroCamera = 'desk';
+const heroCamButtons = document.querySelectorAll('.hero-cam-btn');
+if (heroCanvas && heroCamButtons.length > 0) {
+  heroCamButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cam = btn.getAttribute('data-hero-cam') || 'desk';
+      activeHeroCamera = cam;
+      heroCanvas.setAttribute('data-camera', cam);
+      heroCamButtons.forEach((b) => {
+        const isCurrent = b === btn;
+        b.classList.toggle('active', isCurrent);
+        b.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+      });
+      play8BitSound('select');
+    });
   });
 }
 
@@ -1484,30 +1508,56 @@ let catBubbleTimer = null;
 if (heroCanvas) {
   heroCanvas.addEventListener('click', (e) => {
     const rect = heroCanvas.getBoundingClientRect();
+    const isMobileHero = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    const shellApi = window.CornerNeighborShell;
+    const camCfg = shellApi && typeof shellApi.resolveHeroCameraConfig === 'function'
+      ? shellApi.resolveHeroCameraConfig(isMobileHero ? activeHeroCamera : 'center')
+      : { fit: 'cover', objectPositionX: isMobileHero ? 0.05 : 0.5, objectPositionY: 0.5 };
 
-    // Accurate coordinate mapping supporting CSS object-fit: cover
-    const canvasAspect = 640 / 180;
-    const elemAspect = rect.width / rect.height;
-    let canvasX, canvasY;
-
-    if (elemAspect < canvasAspect) {
-      // Height-constrained (Mobile: left/right cropped)
-      const renderedWidth = rect.height * canvasAspect;
-      const offsetX = (renderedWidth - rect.width) / 2;
-      canvasX = (e.clientX - rect.left + offsetX) / renderedWidth * 640;
-      canvasY = (e.clientY - rect.top) / rect.height * 180;
+    let canvasX;
+    let canvasY;
+    if (shellApi && typeof shellApi.mapCanvasPointer === 'function') {
+      const mapped = shellApi.mapCanvasPointer({
+        clientX: e.clientX,
+        clientY: e.clientY,
+        rect,
+        canvasWidth: 640,
+        canvasHeight: 180,
+        fit: camCfg.fit,
+        objectPositionX: camCfg.objectPositionX,
+        objectPositionY: camCfg.objectPositionY,
+      });
+      if (!mapped.inBounds) return;
+      canvasX = mapped.x;
+      canvasY = mapped.y;
     } else {
-      // Width-constrained (Desktop: top/bottom cropped if any)
-      const renderedHeight = rect.width / canvasAspect;
-      const offsetY = (renderedHeight - rect.height) / 2;
-      canvasX = (e.clientX - rect.left) / rect.width * 640;
-      canvasY = (e.clientY - rect.top + offsetY) / renderedHeight * 180;
+      const canvasAspect = 640 / 180;
+      const elemAspect = rect.width / rect.height;
+      if (elemAspect < canvasAspect) {
+        const renderedWidth = rect.height * canvasAspect;
+        const offsetX = (renderedWidth - rect.width) * camCfg.objectPositionX;
+        canvasX = (e.clientX - rect.left + offsetX) / renderedWidth * 640;
+        canvasY = (e.clientY - rect.top) / rect.height * 180;
+      } else {
+        const renderedHeight = rect.width / canvasAspect;
+        const offsetY = (renderedHeight - rect.height) * camCfg.objectPositionY;
+        canvasX = (e.clientX - rect.left) / rect.width * 640;
+        canvasY = (e.clientY - rect.top + offsetY) / renderedHeight * 180;
+      }
     }
+
+    const redrawIfReduced = () => {
+      if (typeof drawHeroPixelScene === 'function' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        drawHeroPixelScene(performance.now());
+      }
+    };
 
     // 1. Industrial Wall Fan (換気扇): x: 139~163, y: 7~31
     if (canvasX >= 135 && canvasX <= 167 && canvasY >= 5 && canvasY <= 33) {
       fanRunning = !fanRunning;
       play8BitSound('switch_click');
+      showRetroToast(fanRunning ? '🌀 換気扇を ON にしました' : '🌀 換気扇を停止しました');
+      redrawIfReduced();
       return;
     }
 
@@ -1515,6 +1565,8 @@ if (heroCanvas) {
     if (canvasX >= 72 && canvasX <= 88 && canvasY >= 76 && canvasY <= 104) {
       roomLightMode = (roomLightMode === 'cozy' ? 'focus' : 'cozy');
       play8BitSound('switch_click');
+      showRetroToast(roomLightMode === 'cozy' ? '💡 暖色リラックス照明に切替' : '💡 集中モード照明に切替');
+      redrawIfReduced();
       return;
     }
 
@@ -1522,6 +1574,8 @@ if (heroCanvas) {
     if (canvasX >= 122 && canvasX <= 133 && canvasY >= 93 && canvasY <= 106) {
       coffeeSteamPulse = 1.0;
       play8BitSound('cup_tap');
+      showRetroToast('☕ 深夜のホットコーヒーでひと息...');
+      redrawIfReduced();
       return;
     }
 
@@ -1530,6 +1584,8 @@ if (heroCanvas) {
       const cur = (manualCrtMode !== null) ? manualCrtMode : (Math.floor(performance.now() / 5000) % 5);
       manualCrtMode = (cur + 1) % 5;
       play8BitSound('select');
+      showRetroToast(`🖥️ 開発モニター表示をモード ${manualCrtMode + 1} に切替`);
+      redrawIfReduced();
       return;
     }
 
@@ -1538,6 +1594,8 @@ if (heroCanvas) {
       cartridgeRackPulse = 1.0;
       manualCrtMode = 4; // Display game test mode on CRT
       play8BitSound('tape_rewind');
+      showRetroToast('📼 カセットを装填！開発モニターでテスト起動');
+      redrawIfReduced();
       return;
     }
 
@@ -1572,17 +1630,21 @@ if (heroCanvas) {
     // 7. Rain Window & Weather Shift (奥の雨窓・天候切り替え: 小雨→夜雨→雷雨): x >= 268, y <= 136
     if (canvasX >= 268 && canvasY <= 136) {
       weatherMode = (weatherMode + 1) % 3;
+      const weatherNames = ['🌧️ しとしと小雨モード', '☔ 深夜の雨音モード', '⚡ 雷雨モード'];
       if (weatherMode === 2) {
         manualLightning = 1.0;
         play8BitSound('thunder');
       } else {
         play8BitSound('rain_ambient');
       }
+      showRetroToast(weatherNames[weatherMode]);
+      redrawIfReduced();
       return;
     }
 
     // Default click elsewhere in room: soft CRT boost pulse (silent, no electronic beep)
     boostPulse = 0.8;
+    redrawIfReduced();
   });
 }
 
@@ -1864,6 +1926,31 @@ const brakeSignboards = [
   { x: 2350, text: '⚠️ DANGER! あと 12m' }
 ];
 
+function isTouchPrimaryUi() {
+  return Boolean(
+    window.matchMedia &&
+    (window.matchMedia('(hover: none) and (pointer: coarse)').matches ||
+      window.matchMedia('(max-width: 768px)').matches)
+  );
+}
+
+function formatCrtLabel(text) {
+  const isTouch = isTouchPrimaryUi();
+  const shellApi = window.CornerNeighborShell;
+  if (shellApi && typeof shellApi.formatCrtActionText === 'function') {
+    return shellApi.formatCrtActionText(text, isTouch);
+  }
+  if (typeof text !== 'string') return '';
+  return isTouch
+    ? text.replace(/\bCLICK\b/g, 'TAP').replace(/クリック/g, 'タップ')
+    : text.replace(/\bTAP\b/g, 'CLICK').replace(/タップ/g, 'クリック');
+}
+
+function setCrtOsdAction(text) {
+  const osd = document.getElementById('crt-osd-action');
+  if (osd) osd.textContent = formatCrtLabel(text);
+}
+
 function resetBrakeMini() {
   brakePhase = 'ready';
   brakeCarX = 30;
@@ -1876,8 +1963,7 @@ function resetBrakeMini() {
   brakeVerdict = '';
   brakeTilt = 0;
   brakeFallRotation = 0;
-  const osd = document.getElementById('crt-osd-action');
-  if (osd && activeCart === 'brake') osd.textContent = 'CLICK TO ACCEL! 🏎️';
+  if (activeCart === 'brake') setCrtOsdAction('CLICK TO ACCEL! 🏎️');
   const playBtn = document.getElementById('btn-mini-play-full');
   if (playBtn) playBtn.classList.remove('pulse-glow');
 }
@@ -1936,8 +2022,7 @@ function resetMirrorMini() {
   mirrorGlowParticles = [];
   const stg = MIRROR_STAGES[mirrorStage] || MIRROR_STAGES[1];
   currentMirrors = stg.mirrors.map(m => ({ ...m }));
-  const osd = document.getElementById('crt-osd-action');
-  if (osd && activeCart === 'mirror') osd.textContent = 'CLICK MIRRORS TO REFLECT 💎';
+  if (activeCart === 'mirror') setCrtOsdAction('CLICK MIRRORS TO REFLECT 💎');
   const playBtn = document.getElementById('btn-mini-play-full');
   if (playBtn) playBtn.classList.remove('pulse-glow');
 }
@@ -1950,6 +2035,7 @@ let mikiriTriggerTime = 0;
 let mikiriReactionTime = 0;
 let mikiriTimer = null;
 let mikiriRivalTimer = null;
+let mikiriAutoResetTimer = null;
 let mikiriStreak = 0;
 let mikiriBest = Math.floor(loadCrtScore('cn_crt_best_mikiri', 0));
 let mikiriSlashAnim = 0;
@@ -1957,17 +2043,26 @@ let mikiriFlash = 0;
 let mikiriRank = '';
 let mikiriScreenShake = 0;
 
-function resetMikiriMini() {
+function clearMikiriTimers() {
   clearTimeout(mikiriTimer);
   clearTimeout(mikiriRivalTimer);
+  clearTimeout(mikiriAutoResetTimer);
+  mikiriTimer = null;
+  mikiriRivalTimer = null;
+  mikiriAutoResetTimer = null;
+}
+
+function resetMikiriMini() {
+  clearMikiriTimers();
   mikiriPhase = 'waiting';
   mikiriTriggerTime = 0;
   mikiriReactionTime = 0;
   mikiriSlashAnim = 0;
   mikiriFlash = 0;
   mikiriScreenShake = 0;
-  const osd = document.getElementById('crt-osd-action');
-  if (osd && activeCart === 'mikiri') osd.textContent = '構え — 合図「斬」を待て ⚡';
+  if (activeCart === 'mikiri') setCrtOsdAction('構え — 合図「斬」を待て ⚡');
+  const playBtn = document.getElementById('btn-mini-play-full');
+  if (playBtn) playBtn.classList.remove('pulse-glow');
   const delay = 1600 + Math.random() * 2400;
   mikiriTimer = setTimeout(() => {
     if (activeCart === 'mikiri' && mikiriPhase === 'waiting') {
@@ -1975,14 +2070,14 @@ function resetMikiriMini() {
       mikiriTriggerTime = performance.now();
       mikiriFlash = 8;
       play8BitSound('alert');
-      const osdAct = document.getElementById('crt-osd-action');
-      if (osdAct) osdAct.textContent = '【 斬 】 今だ！撃て！ ⚔️';
+      setCrtOsdAction('【 斬 】 今だ！撃て！ ⚔️');
 
       // Rival Reaction Timeout: Rival attacks if player doesn't react in time (balanced for human reaction)
       const rivalReactionSec = Math.max(0.38, 0.58 - (mikiriStreak * 0.025));
       mikiriRivalTimer = setTimeout(() => {
         if (activeCart === 'mikiri' && mikiriPhase === 'trigger') {
           clearTimeout(mikiriRivalTimer);
+          mikiriRivalTimer = null;
           mikiriPhase = 'rival_hit';
           mikiriStreak = 0;
           mikiriSlashAnim = 20;
@@ -1990,9 +2085,11 @@ function resetMikiriMini() {
           play8BitSound('sword');
           showRetroToast(`💥 [敗北！] 相手の一閃（${rivalReactionSec.toFixed(2)}秒）に遅れをとった！`);
           announceA11y(`敗北！相手の一閃に遅れをとった。連勝リセット`);
-          const osdVerdict = document.getElementById('crt-osd-action');
-          if (osdVerdict) osdVerdict.textContent = 'DEFEATED... CLICK TO RETRY 🔄';
-          setTimeout(() => { if (activeCart === 'mikiri') resetMikiriMini(); }, 2600);
+          setCrtOsdAction('DEFEATED... CLICK TO RETRY 🔄');
+          clearTimeout(mikiriAutoResetTimer);
+          mikiriAutoResetTimer = setTimeout(() => {
+            if (activeCart === 'mikiri' && mikiriPhase === 'rival_hit') resetMikiriMini();
+          }, 2600);
         }
       }, rivalReactionSec * 1000);
     }
@@ -2007,39 +2104,49 @@ let duelBest = Math.floor(loadCrtScore('cn_crt_best_duel', 0));
 let duelClashAnim = 0;
 let duelVerdict = '';
 
+function resetDuelMini() {
+  duelStreak = 0;
+  duelClashAnim = 0;
+  duelVerdict = '';
+  if (activeCart === 'duel') setCrtOsdAction('CLICK FOR LIGHTNING ⚡');
+  const playBtn = document.getElementById('btn-mini-play-full');
+  if (playBtn) playBtn.classList.remove('pulse-glow');
+}
+
 const CART_CONFIGS = {
   brake: {
     channel: 'CH.01 [ギリギリ・ブレーキ！]',
     action: 'CLICK TO ACCEL! 🏎️',
     desc: '崖っぷちまで突っ走れ！0.01m極限チキンレース',
-    url: '/girigiri-brake/'
+    url: '/girigiri-brake/',
+    ctaLabel: '🕹️ FULL PLAY ▸'
   },
   mirror: {
     channel: 'CH.02 [LUMEN MIRROR]',
     action: 'CLICK MIRRORS TO REFLECT 💎',
     desc: '鏡の角度を回転させ、光をクリスタルへ導け！',
-    url: '/lumen-mirror/'
+    url: '/lumen-mirror/',
+    ctaLabel: '🕹️ FULL PLAY ▸'
   },
   mikiri: {
     channel: 'CH.03 [みきり一閃]',
     action: '合図「斬」で即クリック ⚡',
     desc: '合図「斬」の瞬間を見極めろ！0.01秒の超反応居合',
-    url: '/mikiri-issen/'
+    url: '/mikiri-issen/',
+    ctaLabel: '🕹️ FULL PLAY ▸'
   },
   duel: {
     channel: 'CH.04 [POCKET DUEL]',
     action: 'CLICK FOR LIGHTNING ⚡',
     desc: '電脳空間の決闘！雨のサイバー秘密基地で対峙',
-    url: '/'
+    url: '/minigames.html',
+    ctaLabel: '🕹️ ALL GAMES ▸'
   }
 };
 
 function switchCartridge(cartId, triggerEl) {
   // Clear any pending timers from previous minigame
-  clearTimeout(mikiriTimer);
-  clearTimeout(mikiriRivalTimer);
-  mikiriTimer = null;
-  mikiriRivalTimer = null;
+  clearMikiriTimers();
 
   activeCart = cartId;
   play8BitSound('cartridge_clunk');
@@ -2077,13 +2184,16 @@ function switchCartridge(cartId, triggerEl) {
   const conf = CART_CONFIGS[cartId];
   if (conf) {
     const osdCh = document.getElementById('crt-osd-channel');
-    const osdAct = document.getElementById('crt-osd-action');
     const descEl = document.getElementById('crt-status-desc');
     const playBtn = document.getElementById('btn-mini-play-full');
     if (osdCh) osdCh.textContent = conf.channel;
-    if (osdAct) osdAct.textContent = conf.action;
+    setCrtOsdAction(conf.action);
     if (descEl) descEl.textContent = conf.desc;
-    if (playBtn) playBtn.href = conf.url;
+    if (playBtn) {
+      playBtn.href = conf.url;
+      playBtn.textContent = conf.ctaLabel || '🕹️ FULL PLAY ▸';
+      playBtn.classList.remove('pulse-glow');
+    }
     showRetroToast(`📼 [ROM INSERTED] ガチャン！ ${conf.channel} を挿入！`);
   }
 
@@ -2094,9 +2204,7 @@ function switchCartridge(cartId, triggerEl) {
   } else if (cartId === 'mikiri') {
     resetMikiriMini();
   } else if (cartId === 'duel') {
-    duelStreak = 0;
-    duelClashAnim = 0;
-    duelVerdict = '';
+    resetDuelMini();
   }
 }
 
@@ -2118,14 +2226,12 @@ function triggerCrtAction(option) {
       brakeSkidMarks = [];
       play8BitSound('select');
       announceA11y('アクセル全開！崖の手前で急ブレーキ！');
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) osd.textContent = '🛑 TAP TO BRAKE!! 🛑';
+      setCrtOsdAction('🛑 CLICK TO BRAKE!! 🛑');
     } else if (brakePhase === 'accel') {
       brakePhase = 'braking';
       play8BitSound('jump');
       announceA11y('急ブレーキ作動！');
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) osd.textContent = 'BRAKING... 🛑';
+      setCrtOsdAction('BRAKING... 🛑');
     } else if (brakePhase === 'stopped' || brakePhase === 'fell') {
       resetBrakeMini();
       announceA11y('ギリギリブレーキをリセットしました');
@@ -2146,19 +2252,20 @@ function triggerCrtAction(option) {
     }
   } else if (activeCart === 'mikiri') {
     if (mikiriPhase === 'trigger') {
-      clearTimeout(mikiriRivalTimer); // Beat the rival!
-      const reaction = ((performance.now() - mikiriTriggerTime) / 1000).toFixed(2);
+      clearMikiriTimers(); // Beat the rival!
+      const reactionSec = (performance.now() - mikiriTriggerTime) / 1000;
+      const reaction = reactionSec.toFixed(2);
       mikiriReactionTime = reaction;
       mikiriPhase = 'hit';
       mikiriStreak++;
       mikiriSlashAnim = 22;
       mikiriScreenShake = 7;
 
-      if (reaction < 0.16) {
+      if (reactionSec < 0.16) {
         mikiriRank = '【神速・居合の極み】 (RANK S+) 👑';
-      } else if (reaction <= 0.23) {
+      } else if (reactionSec <= 0.23) {
         mikiriRank = '【達人・見事な一閃】 (RANK A) ⭐';
-      } else if (reaction <= 0.32) {
+      } else if (reactionSec <= 0.32) {
         mikiriRank = '【一本！見切ったり】 (RANK B)';
       } else {
         mikiriRank = '【紙一重…】 (RANK C)';
@@ -2173,20 +2280,19 @@ function triggerCrtAction(option) {
       }
 
       announceA11y(`一閃成功！反応速度${reaction}秒、${mikiriRank}、連勝${mikiriStreak}`);
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) osd.textContent = `★ 一閃成功！ 連勝: ${mikiriStreak} 人斬り [画面クリックで次へ]`;
+      setCrtOsdAction(`★ 一閃成功！ 連勝: ${mikiriStreak} 人斬り [画面クリックで次へ]`);
       const playBtn = document.getElementById('btn-mini-play-full');
       if (playBtn) playBtn.classList.add('pulse-glow');
     } else if (mikiriPhase === 'waiting') {
-      clearTimeout(mikiriTimer);
-      clearTimeout(mikiriRivalTimer);
+      clearMikiriTimers();
       mikiriPhase = 'early';
       mikiriStreak = 0;
       play8BitSound('select');
       announceA11y('早すぎた！お手つき！連勝がリセットされました');
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) osd.textContent = '早すぎた！【切腹】 CLICK TO RETRY 🔄';
-      setTimeout(() => { if (activeCart === 'mikiri' && mikiriPhase === 'early') resetMikiriMini(); }, 1800);
+      setCrtOsdAction('早すぎた！【切腹】 CLICK TO RETRY 🔄');
+      mikiriAutoResetTimer = setTimeout(() => {
+        if (activeCart === 'mikiri' && mikiriPhase === 'early') resetMikiriMini();
+      }, 1800);
     } else if (mikiriPhase === 'hit' || mikiriPhase === 'rival_hit' || mikiriPhase === 'early') {
       resetMikiriMini();
     }
@@ -2206,16 +2312,14 @@ function triggerCrtAction(option) {
         showRetroToast(`⚡ [DUEL WIN] 決闘勝利！(${pRoll} vs ${cRoll}) 連勝: ${duelStreak}`);
       }
       announceA11y(`ポケットデュエル勝利！出目 ${pRoll} 対 ${cRoll}、連勝 ${duelStreak}`);
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) osd.textContent = `★ 激突勝利！ 連勝: ${duelStreak} [クリックで連戦]`;
+      setCrtOsdAction(`★ 激突勝利！ 連勝: ${duelStreak} [クリックで連戦]`);
     } else {
       duelStreak = 0;
       play8BitSound('alert');
       duelVerdict = `💥 決闘惜敗…(${pRoll} vs ${cRoll})`;
       announceA11y(`ポケットデュエル惜敗…出目 ${pRoll} 対 ${cRoll}、連勝リセット`);
       showRetroToast(`💥 [DUEL LOSE] 惜敗… (${pRoll} vs ${cRoll}) 連勝リセット`);
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) osd.textContent = '惜敗… CLICK TO RETRY 🔄';
+      setCrtOsdAction('惜敗… CLICK TO RETRY 🔄');
     }
     crtNoiseTimer = 6;
   }
@@ -2242,16 +2346,26 @@ document.querySelectorAll('.mini-cart-item').forEach(el => {
   });
 });
 
-// CRT Screen click & keyboard interaction (Zero-latency pointerdown for mobile reflection)
+// CRT Screen click & keyboard interaction (Zero-latency pointerdown without double-trigger)
 const crtScreen = document.getElementById('crt-screen-bezel');
-let lastCrtPointerTime = 0;
+let lastCrtPointerDownTime = 0;
+
+function triggerCrtPrimaryAction() {
+  if (activeCart === 'mirror') {
+    if (mirrorSolved) {
+      triggerCrtAction('next');
+    } else {
+      const unsolved = currentMirrors.find(m => m.angle !== m.target) || currentMirrors[0];
+      triggerCrtAction(unsolved ? unsolved.id : 'm1');
+    }
+  } else {
+    triggerCrtAction('default');
+  }
+}
 
 function handleCrtInteraction(e) {
-  const now = performance.now();
-  if (now - lastCrtPointerTime < 280) return; // Prevent double-trigger between pointerdown and click
-  lastCrtPointerTime = now;
-
   const rect = crtScreen.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
   const clientX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
   const clientY = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
   const canvasX = ((clientX - rect.left) / rect.width) * 320;
@@ -2272,9 +2386,13 @@ function handleCrtInteraction(e) {
   if (activeCart === 'mirror' && mirrorSolved && mirrorStage >= 3) {
     if (canvasY >= 90 && canvasY <= 118 && canvasX >= 50 && canvasX <= 270) {
       const targetUrl = CART_CONFIGS[activeCart]?.url;
-      if (targetUrl) {
-        window.open(targetUrl, '_blank', 'noopener');
+      const shellApi = window.CornerNeighborShell;
+      const isSafe = shellApi && typeof shellApi.isSafeNavigationUrl === 'function'
+        ? shellApi.isSafeNavigationUrl(targetUrl)
+        : typeof targetUrl === 'string' && targetUrl.startsWith('/') && !targetUrl.startsWith('//');
+      if (isSafe) {
         showRetroToast(`🚀 [本編起動] ${CART_CONFIGS[activeCart].channel} を全画面で起動中...`);
+        window.location.assign(targetUrl);
         return;
       }
     }
@@ -2303,27 +2421,25 @@ function handleCrtInteraction(e) {
 if (crtScreen) {
   crtScreen.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const now = performance.now();
+    if (now - lastCrtPointerDownTime < 50) return;
+    lastCrtPointerDownTime = now;
     handleCrtInteraction(e);
   }, { passive: true });
 
   crtScreen.addEventListener('click', (e) => {
-    handleCrtInteraction(e);
+    // Allow keyboard-synthesized clicks (detail === 0) or fallback clicks without recent pointerdown
+    const now = performance.now();
+    if (e.detail === 0 || now - lastCrtPointerDownTime > 500) {
+      handleCrtInteraction(e);
+    }
   });
 
   crtScreen.addEventListener('keydown', (e) => {
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
-      if (activeCart === 'mirror') {
-        if (mirrorSolved) {
-          triggerCrtAction('next');
-        } else {
-          const unsolved = currentMirrors.find(m => m.angle !== m.target) || currentMirrors[0];
-          triggerCrtAction(unsolved ? unsolved.id : 'm1');
-        }
-      } else {
-        triggerCrtAction('default');
-      }
+      triggerCrtPrimaryAction();
     }
   });
 }
@@ -2347,16 +2463,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || key === ' ') {
     if (!['BUTTON', 'A'].includes(targetTag)) {
       e.preventDefault();
-      if (activeCart === 'mirror') {
-        if (mirrorSolved) {
-          triggerCrtAction('next');
-        } else {
-          const unsolved = currentMirrors.find(m => m.angle !== m.target) || currentMirrors[0];
-          triggerCrtAction(unsolved ? unsolved.id : 'm1');
-        }
-      } else {
-        triggerCrtAction('default');
-      }
+      triggerCrtPrimaryAction();
       return;
     }
   }
@@ -2382,10 +2489,7 @@ window.addEventListener('keydown', (e) => {
     } else if (activeCart === 'mikiri') {
       resetMikiriMini();
     } else if (activeCart === 'duel') {
-      duelStreak = 0;
-      duelVerdict = '';
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) osd.textContent = 'CLICK FOR LIGHTNING ⚡';
+      resetDuelMini();
     }
     play8BitSound('select');
     announceA11y('ゲームをリトライしました');
@@ -2454,14 +2558,14 @@ function drawMiniCrtFrame() {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, 155);
 
-    // Gentle distant crescent moon (soft silver/warm white)
+    // Gentle distant crescent moon (positioned safely in open sky between HUD and prompt box)
     ctx.fillStyle = '#f1f5f9';
     ctx.beginPath();
-    ctx.arc(272, 38, 9, 0, Math.PI * 2);
+    ctx.arc(220, 52, 7.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#050814'; // crescent cutout
+    ctx.fillStyle = '#090f20'; // crescent cutout
     ctx.beginPath();
-    ctx.arc(269, 36, 8, 0, Math.PI * 2);
+    ctx.arc(217, 50, 6.5, 0, Math.PI * 2);
     ctx.fill();
 
     // Distant mountain spires (far parallax layer)
@@ -2676,8 +2780,7 @@ function drawMiniCrtFrame() {
           } else {
             brakeVerdict = `🐔 チキンストップ！ 残り ${brakeDistance}m (RANK C)`;
           }
-          const osd = document.getElementById('crt-osd-action');
-          if (osd) osd.textContent = `★ 停止成功！ 記録: ${brakeDistance.toFixed(2)}m [画面クリックで再挑戦]`;
+          setCrtOsdAction(`★ 停止成功！ 記録: ${brakeDistance.toFixed(2)}m [画面クリックで再挑戦]`);
           const playBtn = document.getElementById('btn-mini-play-full');
           if (playBtn) playBtn.classList.add('pulse-glow');
         }
@@ -2690,8 +2793,7 @@ function drawMiniCrtFrame() {
       play8BitSound('sword');
       brakeVerdict = '💥 転落！！ CRASH & BURN!!';
       mikiriScreenShake = 10;
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) osd.textContent = 'CLICK TO RETRY 🔄';
+      setCrtOsdAction('CLICK TO RETRY 🔄');
     }
 
     if (brakePhase === 'fell') {
@@ -2780,9 +2882,9 @@ function drawMiniCrtFrame() {
     // ==========================================
     // TOP PROGRESS BAR & COURSE MAP
     // ==========================================
-    const barX = 45;
-    const barY = 16;
-    const barW = 230;
+    const barX = 42;
+    const barY = 20;
+    const barW = 236;
     const barH = 5;
 
     // Track Background
@@ -2808,8 +2910,8 @@ function drawMiniCrtFrame() {
 
     // Cliff flag at end
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(barX + barW - 1, barY - 4, 2, barH + 8);
-    ctx.font = '7px "Share Tech Mono", monospace';
+    ctx.fillRect(barX + barW - 1, barY - 3, 2, barH + 6);
+    ctx.font = 'bold 7.5px "Share Tech Mono", monospace';
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ef4444';
     ctx.fillText('CLIFF ⚠️', barX + barW, barY - 6);
@@ -2833,19 +2935,21 @@ function drawMiniCrtFrame() {
       }
     }
 
-    // Top HUD (BEST, DISTANCE, SPEED)
+    // Top HUD (BEST, DISTANCE, SPEED) — cleanly spaced below progress bar
     ctx.font = 'bold 9.5px "Share Tech Mono", monospace';
     ctx.fillStyle = '#f59e0b';
     ctx.textAlign = 'left';
-    ctx.fillText(`BEST: ${brakeBest.toFixed(2)}m`, 10, 32);
+    ctx.fillText(`BEST: ${brakeBest.toFixed(2)}m`, 10, 39);
 
     ctx.fillStyle = currentDistM < 1.0 ? '#ff2a85' : (currentDistM < 15 ? '#eab308' : '#38bdf8');
     ctx.textAlign = 'center';
-    ctx.fillText(`DIST: ${currentDistM.toFixed(2)}m`, 160, 32);
+    ctx.fillText(`DIST: ${currentDistM.toFixed(2)}m`, 160, 39);
 
     ctx.fillStyle = '#ef4444';
     ctx.textAlign = 'right';
-    ctx.fillText(`SPEED: ${(brakeSpeed * 12).toFixed(0)} km/h`, W - 10, 32);
+    ctx.fillText(`SPEED: ${(brakeSpeed * 12).toFixed(0)} km/h`, W - 10, 39);
+
+    const touchUi = isTouchPrimaryUi();
 
     // Verdict Display
     if (brakeVerdict) {
@@ -2854,23 +2958,22 @@ function drawMiniCrtFrame() {
       if (brakePhase === 'stopped') {
         ctx.shadowBlur = 0;
         ctx.fillStyle = '#050713';
-        ctx.fillText(brakeVerdict, 160.5, 78.5);
+        ctx.fillText(brakeVerdict, 160.5, 80.5);
         ctx.fillStyle = brakeDistance <= 0.30 ? '#fde047' : (brakeDistance <= 0.80 ? '#38bdf8' : '#e2e8f0');
-        ctx.fillText(brakeVerdict, 160, 78);
+        ctx.fillText(brakeVerdict, 160, 80);
 
-        // Clean retry prompt (full play is permanently available at bottom right)
         ctx.font = 'bold 10.5px "DotGothic16", sans-serif';
         ctx.fillStyle = '#00f5ff';
-        ctx.fillText('画面クリックで再挑戦 🔄', 160, 106);
+        ctx.fillText(touchUi ? '画面タップで再挑戦 🔄' : '画面クリックで再挑戦 🔄', 160, 108);
       } else if (brakePhase === 'fell') {
         ctx.shadowBlur = 0;
         ctx.fillStyle = '#050713';
-        ctx.fillText(brakeVerdict, 160.5, 85.5);
+        ctx.fillText(brakeVerdict, 160.5, 86.5);
         ctx.fillStyle = '#ef4444';
-        ctx.fillText(brakeVerdict, 160, 85);
+        ctx.fillText(brakeVerdict, 160, 86);
         ctx.font = '9.5px "DotGothic16", sans-serif';
         ctx.fillStyle = '#cbd5e1';
-        ctx.fillText('画面クリックでリトライ 🔄', 160, 105);
+        ctx.fillText(touchUi ? '画面タップでリトライ 🔄' : '画面クリックでリトライ 🔄', 160, 107);
       }
     }
 
@@ -2878,22 +2981,34 @@ function drawMiniCrtFrame() {
     if (brakePhase === 'ready') {
       ctx.textAlign = 'center';
       ctx.font = 'bold 11px "DotGothic16", sans-serif';
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-      ctx.fillRect(52, 60, 216, 26);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.fillRect(46, 62, 228, 26);
       ctx.strokeStyle = 'rgba(0, 245, 255, 0.65)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(52, 60, 216, 26);
+      ctx.strokeRect(46, 62, 228, 26);
 
       ctx.fillStyle = '#00f5ff';
-      ctx.fillText('▶ クリック または SPACE でアクセル全開 ◀', 160, 77);
+      ctx.fillText(
+        touchUi ? '▶ 画面タップでアクセル全開 ◀' : '▶ クリック または SPACE でアクセル全開 ◀',
+        160,
+        79
+      );
       ctx.font = '9px "DotGothic16", sans-serif';
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText('もう一度押して崖の手前ギリギリで急停止！', 160, 102);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(
+        touchUi ? 'もう一度タップして崖の手前ギリギリで急停止！' : 'もう一度押して崖の手前ギリギリで急停止！',
+        160,
+        104
+      );
     } else if (brakePhase === 'accel') {
       ctx.textAlign = 'center';
       ctx.font = 'bold 11.5px "DotGothic16", sans-serif';
       ctx.fillStyle = '#ef4444';
-      ctx.fillText('⚡ もう一度クリック / SPACE で急ブレーキ！ ⚡', 160, 77);
+      ctx.fillText(
+        touchUi ? '⚡ もう一度タップで急ブレーキ！ ⚡' : '⚡ もう一度クリック / SPACE で急ブレーキ！ ⚡',
+        160,
+        80
+      );
     }
   }
 
@@ -2910,20 +3025,20 @@ function drawMiniCrtFrame() {
     ctx.fillRect(175, 100, 65, 100);
     ctx.fillRect(255, 85, 50, 115);
 
-    // Soft Moon
+    // Soft Moon (positioned cleanly below Stage HUD)
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.arc(285, 32, 11, 0, Math.PI * 2);
+    ctx.arc(285, 48, 10, 0, Math.PI * 2);
     ctx.fill();
 
     // Stage Title HUD
     ctx.font = '9px "Share Tech Mono", monospace';
     ctx.fillStyle = '#00f5ff';
     ctx.textAlign = 'left';
-    ctx.fillText(curStg.title, 10, 18);
-    ctx.fillStyle = '#64748b';
+    ctx.fillText(curStg.title, 10, 16);
+    ctx.fillStyle = '#94a3b8';
     ctx.textAlign = 'right';
-    ctx.fillText(`STAGE ${mirrorStage}/3 (BEST: ${mirrorBestStage > 0 ? '0' + mirrorBestStage : '--'})`, W - 10, 18);
+    ctx.fillText(`STAGE ${mirrorStage}/3 (BEST: ${mirrorBestStage > 0 ? '0' + mirrorBestStage : '--'})`, W - 10, 16);
 
     // Obstacle barrier blocks
     curStg.blocks.forEach(b => {
@@ -3035,10 +3150,9 @@ function drawMiniCrtFrame() {
         play8BitSound('coin');
         showRetroToast('🌟 [LUMEN MIRROR] — 光学回路開通！結晶覚醒！');
       }
-      const osd = document.getElementById('crt-osd-action');
-      if (osd) {
-        osd.textContent = mirrorStage < 3 ? '★ CLEAR! CLICK FOR NEXT STAGE ➔' : '★ 全面制覇！ 本編はこちら (FULL PLAY) ▸';
-      }
+      setCrtOsdAction(
+        mirrorStage < 3 ? '★ CLEAR! CLICK FOR NEXT STAGE ➔' : '★ 全面制覇！ 本編はこちら (FULL PLAY) ▸'
+      );
       const playBtn = document.getElementById('btn-mini-play-full');
       if (playBtn) playBtn.classList.add('pulse-glow');
     }
@@ -3131,7 +3245,7 @@ function drawMiniCrtFrame() {
 
         ctx.font = '10.5px "DotGothic16", sans-serif';
         ctx.fillStyle = '#38bdf8';
-        ctx.fillText(`画面クリックで STAGE 0${mirrorStage + 1} へ ➔`, 160, 114);
+        ctx.fillText(formatCrtLabel(`画面クリックで STAGE 0${mirrorStage + 1} へ ➔`), 160, 114);
       } else {
         ctx.fillStyle = '#050713';
         ctx.fillText('👑 ALL STAGES CLEARED!! 👑', 160.5, 78.5);
@@ -3150,15 +3264,16 @@ function drawMiniCrtFrame() {
 
         ctx.font = '9px "DotGothic16", sans-serif';
         ctx.fillStyle = '#38bdf8';
-        ctx.fillText('全ステージ完全攻略！ クリックで最初へ 🔄', 160, 126);
+        ctx.fillText(formatCrtLabel('全ステージ完全攻略！ クリックで最初へ 🔄'), 160, 126);
       }
     } else {
+      const mirrorHint = formatCrtLabel('鏡 (M1~M3) をクリックして光を水晶へ導け！');
       ctx.textAlign = 'center';
       ctx.font = 'bold 9.5px "DotGothic16", sans-serif';
       ctx.fillStyle = '#050713';
-      ctx.fillText('鏡 (M1~M3) をクリックして光を水晶へ導け！', 160.5, 105.5);
+      ctx.fillText(mirrorHint, 160.5, 105.5);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText('鏡 (M1~M3) をクリックして光を水晶へ導け！', 160, 105);
+      ctx.fillText(mirrorHint, 160, 105);
     }
   }
 
@@ -3204,10 +3319,10 @@ function drawMiniCrtFrame() {
     ctx.font = '10px "Share Tech Mono", monospace';
     ctx.fillStyle = '#f59e0b';
     ctx.textAlign = 'left';
-    ctx.fillText(`STREAK: ${mikiriStreak} WINS`, 12, 34);
+    ctx.fillText(`STREAK: ${mikiriStreak} WINS`, 12, 20);
     ctx.fillStyle = '#38bdf8';
     ctx.textAlign = 'right';
-    ctx.fillText(`BEST: ${mikiriBest} WINS`, W - 12, 34);
+    ctx.fillText(`BEST: ${mikiriBest} WINS`, W - 12, 20);
 
     const pBreath = Math.floor(crtAnimTime / 20) % 2;
 
@@ -3357,7 +3472,7 @@ function drawMiniCrtFrame() {
 
       ctx.font = '9.5px "DotGothic16", sans-serif';
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillText('画面クリックで次の刺客へ ➔', 160, 122);
+      ctx.fillText(formatCrtLabel('画面クリックで次の刺客へ ➔'), 160, 122);
     } else if (mikiriPhase === 'rival_hit') {
       ctx.shadowBlur = 0;
       ctx.font = 'bold 16px "DotGothic16", sans-serif';
@@ -3367,7 +3482,7 @@ function drawMiniCrtFrame() {
       ctx.fillText('💥 相手の一閃！無念…【敗北】', 160, 80);
       ctx.font = '10px "DotGothic16", sans-serif';
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillText('連勝リセット / CLICK TO RETRY 🔄', 160, 102);
+      ctx.fillText(formatCrtLabel('連勝リセット / CLICK TO RETRY 🔄'), 160, 102);
     } else if (mikiriPhase === 'early') {
       ctx.shadowBlur = 0;
       ctx.font = 'bold 16px "DotGothic16", sans-serif';
@@ -3405,10 +3520,10 @@ function drawMiniCrtFrame() {
     ctx.font = '10px "Share Tech Mono", monospace';
     ctx.fillStyle = '#f59e0b';
     ctx.textAlign = 'left';
-    ctx.fillText(`STREAK: ${duelStreak} WINS`, 12, 34);
+    ctx.fillText(`STREAK: ${duelStreak} WINS`, 12, 20);
     ctx.fillStyle = '#38bdf8';
     ctx.textAlign = 'right';
-    ctx.fillText(`BEST: ${duelBest} WINS`, W - 12, 34);
+    ctx.fillText(`BEST: ${duelBest} WINS`, W - 12, 20);
 
     // Cyber duelists
     ctx.fillStyle = '#00f5ff';
@@ -3432,7 +3547,11 @@ function drawMiniCrtFrame() {
     ctx.font = '12px "DotGothic16", sans-serif';
     ctx.fillStyle = duelVerdict ? '#fde047' : '#c084fc';
     ctx.textAlign = 'center';
-    ctx.fillText(duelVerdict || '世界の端っこで火花散る [CLICK/SPACEで対決]', 160, 80);
+    ctx.fillText(
+      duelVerdict || (isTouchPrimaryUi() ? '世界の端っこで火花散る [タップで対決]' : '世界の端っこで火花散る [CLICK/SPACEで対決]'),
+      160,
+      80
+    );
   }
 
   // ====================================================
@@ -3517,6 +3636,33 @@ if ('IntersectionObserver' in window) {
 document.addEventListener('visibilitychange', syncAnimationLoop);
 window.syncHomeAnimationLoop = syncAnimationLoop;
 
+// Sync CRT idle action text for touch vs desktop viewports (including resize/rotation)
+function syncCrtIdleOsdAction() {
+  const osdAct = document.getElementById('crt-osd-action');
+  if (!osdAct) return;
+  if (activeCart === 'brake' && brakePhase === 'ready') {
+    setCrtOsdAction('CLICK TO ACCEL! 🏎️');
+  } else if (activeCart === 'mirror' && !mirrorSolved) {
+    setCrtOsdAction('CLICK MIRRORS TO REFLECT 💎');
+  } else if (activeCart === 'duel' && !duelVerdict) {
+    setCrtOsdAction('CLICK FOR LIGHTNING ⚡');
+  } else if (osdAct.textContent) {
+    osdAct.textContent = formatCrtLabel(osdAct.textContent);
+  }
+}
+syncCrtIdleOsdAction();
+window.addEventListener('resize', syncCrtIdleOsdAction);
+
+const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+function prefersReducedMotion() {
+  return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+}
+if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
+  reducedMotionQuery.addEventListener('change', () => {
+    if (typeof syncAnimationLoop === 'function') syncAnimationLoop();
+  });
+}
+
 // Initial immediate draw
 if (typeof drawHeroPixelScene === 'function') {
   try { drawHeroPixelScene(0); } catch (err) { console.error('Hero scene initial draw:', err); }
@@ -3532,9 +3678,11 @@ function animateScene(now) {
   if (!shouldAnimate()) return;
 
   const t = now || performance.now();
+  const reduced = prefersReducedMotion();
   const renderHero = window.isHeroVisible !== undefined ? window.isHeroVisible : isHeroVisible;
-  if (renderHero && typeof drawHeroPixelScene === 'function') {
-    if (window.__heroCustomTime !== undefined || (t - lastHeroFrameTime >= 15.5)) {
+  if (!reduced && renderHero && typeof drawHeroPixelScene === 'function') {
+    // Throttle ambient hero pixel-art scene to ~30fps to reduce mobile CPU/battery usage
+    if (window.__heroCustomTime !== undefined || (t - lastHeroFrameTime >= 33)) {
       lastHeroFrameTime = t;
       const timeToUse = window.__heroCustomTime !== undefined ? window.__heroCustomTime : t;
       drawHeroPixelScene(timeToUse);
@@ -3546,6 +3694,8 @@ function animateScene(now) {
       drawMiniCrtFrame();
     }
   }
-  rafId = requestAnimationFrame(animateScene);
+  if (!reduced || isCrtVisible) {
+    rafId = requestAnimationFrame(animateScene);
+  }
 }
 syncAnimationLoop();

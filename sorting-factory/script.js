@@ -49,7 +49,12 @@ class AudioManager {
     constructor() {
         this.audioCtx = null;
         this.masterGain = null;
-        this.isMuted = localStorage.getItem('katakata-minigames-mute') === 'true';
+        this.isMuted = false;
+        try {
+            this.isMuted = localStorage.getItem('katakata-minigames-mute') === 'true';
+        } catch (_) {
+            this.isMuted = false;
+        }
     }
 
     setMute(muted) {
@@ -172,9 +177,14 @@ class UIManager {
         
         this.bestScoreValueEl = document.getElementById('best-score-value');
         this.newRecordBadge = document.getElementById('new-record-badge');
+        this.ruleChangeTimer = null;
     }
 
     startGameUI() {
+        if (this.ruleChangeTimer !== null) {
+            clearTimeout(this.ruleChangeTimer);
+            this.ruleChangeTimer = null;
+        }
         if (this.startScreen) this.startScreen.classList.remove('active');
         if (this.resultScreen) this.resultScreen.classList.remove('active');
         if (this.scoreHud) this.scoreHud.classList.remove('hidden');
@@ -190,8 +200,10 @@ class UIManager {
         const ruleLabel = CONFIG.RULE_LABELS[ruleId] ?? ruleId;
         this.currentRuleText.innerText = ruleLabel;
         this.ruleDisplay.classList.add('changed');
-        setTimeout(() => {
+        if (this.ruleChangeTimer !== null) clearTimeout(this.ruleChangeTimer);
+        this.ruleChangeTimer = setTimeout(() => {
             if (this.ruleDisplay) this.ruleDisplay.classList.remove('changed');
+            this.ruleChangeTimer = null;
         }, 300);
     }
 
@@ -367,10 +379,17 @@ class ParticleSystem {
         }
     }
 
-    updateAndDraw(ctx, dt) {
+    update(dt) {
         for (let p of this.pool) {
             if (p.active) {
                 p.update(dt);
+            }
+        }
+    }
+
+    draw(ctx) {
+        for (let p of this.pool) {
+            if (p.active) {
                 p.draw(ctx);
             }
         }
@@ -443,12 +462,17 @@ class GameController {
         this.flipperAngleLeft = 0;
         this.flipperAngleRight = 0;
         this.dpr = 1;
+        this.flashTimer = null;
 
         if (this.canvas) {
             this.initCanvas();
             this.bindEvents();
             this.drawBoxes();
         }
+
+        document.addEventListener('visibilitychange', () => {
+            this.lastTime = 0;
+        });
 
         const muteToggle = document.getElementById('sound-mute-toggle');
         if (muteToggle) {
@@ -630,6 +654,13 @@ class GameController {
 
     startGame() {
         this.audio.init();
+        if (this.flashTimer !== null) {
+            clearTimeout(this.flashTimer);
+            this.flashTimer = null;
+        }
+        if (this.container) {
+            this.container.style.backgroundColor = '#111118';
+        }
         this.state = STATE.PLAYING;
         this.score = 0;
         this.comboCount = 0;
@@ -747,7 +778,11 @@ class GameController {
         
         if (this.container) {
             this.container.style.backgroundColor = '#ff0000';
-            setTimeout(() => { if (this.container) this.container.style.backgroundColor = '#111118'; }, 100);
+            if (this.flashTimer !== null) clearTimeout(this.flashTimer);
+            this.flashTimer = setTimeout(() => {
+                if (this.container) this.container.style.backgroundColor = '#111118';
+                this.flashTimer = null;
+            }, 100);
         }
         this.screenShake = 15;
 
@@ -798,6 +833,8 @@ class GameController {
         }
 
         this.items = this.items.filter(item => item.alpha > 0);
+
+        this.particles.update(dt);
 
         for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
             this.floatingTexts[i].update(dt);
@@ -930,7 +967,7 @@ class GameController {
             item.draw(this.ctx);
         }
 
-        this.particles.updateAndDraw(this.ctx, 0.016);
+        this.particles.draw(this.ctx);
 
         for (let ft of this.floatingTexts) {
             ft.draw(this.ctx);
@@ -991,11 +1028,13 @@ class GameController {
     showShareFeedback(message) {
         const shareBtn = document.getElementById('share-btn');
         if (!shareBtn) return;
-        const original = shareBtn.innerText;
+        if (!shareBtn.dataset.defaultText) {
+            shareBtn.dataset.defaultText = shareBtn.innerText;
+        }
         shareBtn.innerText = message;
         window.clearTimeout(this.shareFeedbackTimer);
         this.shareFeedbackTimer = window.setTimeout(() => {
-            shareBtn.innerText = original;
+            shareBtn.innerText = shareBtn.dataset.defaultText;
         }, 1600);
     }
 }

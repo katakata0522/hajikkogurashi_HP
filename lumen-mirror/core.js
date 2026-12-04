@@ -105,6 +105,20 @@ class AudioManager {
         this.iceFilter = null;
         this.icePanner = null;
         this.isPlayingIce = false;
+        this.isMuted = false;
+        try {
+            this.isMuted = localStorage.getItem('lumen_mirror_muted') === 'true';
+        } catch (_) {
+            this.isMuted = false;
+        }
+    }
+
+    setMuted(muted) {
+        this.isMuted = Boolean(muted);
+        if (this.isMuted) this.stopIceScratch();
+        try {
+            localStorage.setItem('lumen_mirror_muted', String(this.isMuted));
+        } catch (_) { /* storage unavailable */ }
     }
 
     init() {
@@ -156,7 +170,11 @@ class AudioManager {
         noise.start(0);
     }
 
-    _resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
+    _resume() {
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
+    }
     _pan(x) {
         if (!this.ctx || !this.icePanner) return;
         const pan = Math.max(-1, Math.min(1, (x / 300) - 1));
@@ -164,15 +182,16 @@ class AudioManager {
     }
 
     startIceScratch(x) {
+        if (this.isMuted) return;
         this.init(); this._resume(); this._pan(x);
-        if (this.isPlayingIce) return;
+        if (this.isPlayingIce || !this.ctx || !this.iceGain) return;
         this.iceGain.gain.cancelScheduledValues(this.ctx.currentTime);
         this.iceGain.gain.linearRampToValueAtTime(0.05, this.ctx.currentTime + 0.05);
         this.isPlayingIce = true;
     }
 
     updateIceScratch(speed, x) {
-        if (!this.isPlayingIce || !this.ctx) return;
+        if (this.isMuted || !this.isPlayingIce || !this.ctx || !this.iceGain || !this.iceFilter) return;
         this._pan(x);
         const vol = Math.min(0.015 + speed / 2500, 0.08);
         const freq = Math.min(2000 + speed * 1.5, 4800) + Math.sin(Date.now() * 0.08) * 180;
@@ -183,13 +202,14 @@ class AudioManager {
     }
 
     stopIceScratch() {
-        if (!this.isPlayingIce || !this.ctx) return;
+        if (!this.isPlayingIce || !this.ctx || !this.iceGain) return;
         this.iceGain.gain.cancelScheduledValues(this.ctx.currentTime);
         this.iceGain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.08);
         this.isPlayingIce = false;
     }
 
     playCrystalClang(x) {
+        if (this.isMuted) return;
         this.init(); this._resume();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
@@ -212,6 +232,7 @@ class AudioManager {
     }
 
     playPortalWarp(xIn, xOut) {
+        if (this.isMuted) return;
         this.init(); this._resume();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
@@ -236,6 +257,7 @@ class AudioManager {
     }
 
     playClearChord() {
+        if (this.isMuted) return;
         this.init(); this._resume();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
@@ -436,8 +458,12 @@ class BlackHole {
         this.pulse = 0; this.warpAngle = 0;
     }
 
+    update(dt) {
+        this.pulse += 3.0 * dt;
+        this.warpAngle += 0.72 * dt;
+    }
+
     draw(ctx) {
-        this.pulse += 0.05; this.warpAngle += 0.012;
         const pulseRad = 3 + Math.sin(this.pulse) * 1.5;
 
         ctx.save();

@@ -38,12 +38,21 @@ class AudioManager {
         this.skidOscillator = null;
         this.skidGain = null;
         this.skidIsRain = false;
-        this.isMuted = localStorage.getItem('katakata-minigames-mute') === 'true';
+        this.isMuted = false;
+        try {
+            this.isMuted = localStorage.getItem('katakata-minigames-mute') === 'true';
+        } catch (_) {
+            this.isMuted = false;
+        }
     }
 
     setMuted(muted) {
         this.isMuted = muted;
-        localStorage.setItem('katakata-minigames-mute', String(muted));
+        try {
+            localStorage.setItem('katakata-minigames-mute', String(muted));
+        } catch (_) {
+            // Storage may be blocked in restricted contexts.
+        }
         if (muted) {
             this.stopSkid();
         }
@@ -84,10 +93,11 @@ class AudioManager {
     }
 
     playStart() {
-        if (this.isMuted) return;
-        if (!this.audioCtx) return;
+        if (this.isMuted || !this.audioCtx) return;
+        const nodes = this._createOscillator('square', 150);
+        if (!nodes) return;
         const now = this.audioCtx.currentTime;
-        const { osc, gain } = this._createOscillator('square', 150);
+        const { osc, gain } = nodes;
         osc.frequency.exponentialRampToValueAtTime(500, now + 0.5);
         gain.gain.setValueAtTime(0, now);
         gain.gain.linearRampToValueAtTime(0.15, now + 0.1);
@@ -97,10 +107,11 @@ class AudioManager {
     }
 
     playFall() {
-        if (this.isMuted) return;
-        if (!this.audioCtx) return;
+        if (this.isMuted || !this.audioCtx) return;
+        const nodes = this._createOscillator('triangle', 200);
+        if (!nodes) return;
         const now = this.audioCtx.currentTime;
-        const { osc, gain } = this._createOscillator('triangle', 200);
+        const { osc, gain } = nodes;
         osc.frequency.exponentialRampToValueAtTime(20, now + 1);
         gain.gain.setValueAtTime(0.3, now);
         gain.gain.linearRampToValueAtTime(0, now + 1);
@@ -109,10 +120,11 @@ class AudioManager {
     }
 
     playSuccess() {
-        if (this.isMuted) return;
-        if (!this.audioCtx) return;
+        if (this.isMuted || !this.audioCtx) return;
+        const nodes = this._createOscillator('sine', 523.25);
+        if (!nodes) return;
         const now = this.audioCtx.currentTime;
-        const { osc, gain } = this._createOscillator('sine', 523.25);
+        const { osc, gain } = nodes;
         osc.frequency.setValueAtTime(659.25, now + 0.1);
         osc.frequency.setValueAtTime(783.99, now + 0.2);
         osc.frequency.setValueAtTime(1046.50, now + 0.3);
@@ -134,7 +146,9 @@ class AudioManager {
         const primaryGain = isRain ? 0.035 : 0.06;
         const secondaryGain = isRain ? 0.012 : 0.03;
 
-        const { osc, gain } = this._createOscillator(isRain ? 'triangle' : 'sawtooth', primaryFreq);
+        const nodes = this._createOscillator(isRain ? 'triangle' : 'sawtooth', primaryFreq);
+        if (!nodes) return;
+        const { osc, gain } = nodes;
         const osc2 = this.audioCtx.createOscillator();
         const gain2 = this.audioCtx.createGain();
         osc2.type = isRain ? 'sine' : 'triangle';
@@ -208,15 +222,25 @@ class UIManager {
         this.newRecordBadge = document.getElementById('new-record-badge');
         this.rankText = document.getElementById('rank-text');
         this.weatherValue = document.getElementById('weather-value');
+        this.resultAnimId = null;
+    }
+
+    cancelResultAnimation() {
+        if (this.resultAnimId !== null) {
+            cancelAnimationFrame(this.resultAnimId);
+            this.resultAnimId = null;
+        }
     }
 
     showStartScreen() {
+        this.cancelResultAnimation();
         this.startScreen.classList.add('active');
         this.hud.classList.remove('active');
         this.resultScreen.classList.remove('active');
     }
 
     showHUD(weather) {
+        this.cancelResultAnimation();
         this.startScreen.classList.remove('active');
         this.resultScreen.classList.remove('active');
         this.hud.classList.add('active');
@@ -245,6 +269,7 @@ class UIManager {
     }
 
     showResult(distance, type, bestDist, isNewRecord) {
+        this.cancelResultAnimation();
         this.hud.classList.remove('active');
         this.resultScreen.classList.add('active');
         this.rankText.className = 'rank-text';
@@ -275,9 +300,10 @@ class UIManager {
                     current = distance;
                     this.scoreValue.innerText = current.toFixed(2);
                     this._setRankText(type);
+                    this.resultAnimId = null;
                 } else {
                     this.scoreValue.innerText = current.toFixed(2);
-                    requestAnimationFrame(anim);
+                    this.resultAnimId = requestAnimationFrame(anim);
                 }
             };
             anim();
@@ -395,6 +421,7 @@ class GameController {
         this.state = STATE.START;
         this.lastTime = 0;
         this.animationId = null;
+        this.fallAnimationId = null;
 
         this.weather = WEATHERS[0];
         this.cameraX = 0;
@@ -451,6 +478,7 @@ class GameController {
     bindEvents() {
         const handleInput = (e) => {
             if (this.state === STATE.START || this.state === STATE.RESULT) return; // 画面操作を受け付ける状態なら早期リターンしてボタンのclickを妨害しない
+            if (e && e.target && e.target.closest && e.target.closest('button, a, label, input')) return;
             if (e) { e.stopPropagation(); e.preventDefault(); }
             if (this.state === STATE.READY) this.triggerRun();
             else if (this.state === STATE.RUNNING) this.triggerBrake();
@@ -458,6 +486,15 @@ class GameController {
 
         // PointerEventsを利用して、タッチとクリックの重複発火（ゴーストタップ）を完全に防止
         this.container.addEventListener('pointerdown', handleInput);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.audio.stopSkid();
+                this.lastTime = 0;
+            } else {
+                this.lastTime = 0;
+            }
+        });
 
         // PC向け：スペースキーでの直感的なプレイ操作を追加
         window.addEventListener('keydown', (e) => {
@@ -533,6 +570,15 @@ class GameController {
 
     startGame(e) {
         if (e) { e.stopPropagation(); e.preventDefault(); }
+        if (this.animationId) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+        }
+        if (this.fallAnimationId) {
+            cancelAnimationFrame(this.fallAnimationId);
+            this.fallAnimationId = null;
+        }
+        this.audio.stopSkid();
         this.audio.init();
         
         // --- ランダム要素の追加 ---
@@ -581,12 +627,21 @@ class GameController {
         this.audio.playFall();
         this.state = STATE.RESULT;
         this.screenShake = 20;
+        if (this.fallAnimationId) {
+            cancelAnimationFrame(this.fallAnimationId);
+            this.fallAnimationId = null;
+        }
         
         let fallSpeedY = 0;
         let fallSpeedX = this.player.speed > 200 ? this.player.speed : 200;
         let fallAngularVelocity = Math.min(5.5, Math.max(2.4, fallSpeedX / 900));
+        this.lastTime = 0;
         
         const fallAnim = (timestamp) => {
+            if (this.state !== STATE.RESULT) {
+                this.fallAnimationId = null;
+                return;
+            }
             if(!this.lastTime) this.lastTime = timestamp;
             let dt = (timestamp - this.lastTime) / 1000;
             if (dt > 0.1) dt = 0.1; // タブ切り替え時のワープ落下を防止
@@ -603,12 +658,13 @@ class GameController {
             this.draw();
             
             if (this.player.y < CONFIG.LOGICAL_HEIGHT + 100) {
-                requestAnimationFrame(fallAnim);
+                this.fallAnimationId = requestAnimationFrame(fallAnim);
             } else {
+                this.fallAnimationId = null;
                 this.processResult('fall');
             }
         };
-        requestAnimationFrame(fallAnim);
+        this.fallAnimationId = requestAnimationFrame(fallAnim);
     }
 
     safeLoadBestDistance() {

@@ -77,6 +77,10 @@
         waitTimer: null,
         resultTimer: null,
         restartTimer: null,
+        focusTimer: null,
+        countAnimId: null,
+        resetConfirmTimer: null,
+        quickRestartConfirmTimer: null,
         signalAt: 0,
         roundStartedAt: 0,
         waitMs: 0,
@@ -216,13 +220,37 @@
         elements.instructionText.textContent = '合図が出るまで、押さない。';
       }
 
+      function resetConfirmButtons() {
+        if (game.resetConfirmTimer) {
+          window.clearTimeout(game.resetConfirmTimer);
+          game.resetConfirmTimer = null;
+        }
+        if (elements.resetRecordButton && elements.resetRecordButton.dataset.defaultText) {
+          elements.resetRecordButton.textContent = elements.resetRecordButton.dataset.defaultText;
+        }
+        if (game.quickRestartConfirmTimer) {
+          window.clearTimeout(game.quickRestartConfirmTimer);
+          game.quickRestartConfirmTimer = null;
+        }
+        if (elements.quickRestartButton && elements.quickRestartButton.dataset.defaultText) {
+          elements.quickRestartButton.textContent = elements.quickRestartButton.dataset.defaultText;
+        }
+      }
+
       function clearTimers() {
         window.clearTimeout(game.waitTimer);
         window.clearTimeout(game.resultTimer);
         window.clearTimeout(game.restartTimer);
+        window.clearTimeout(game.focusTimer);
+        if (game.countAnimId) {
+          cancelAnimationFrame(game.countAnimId);
+        }
         game.waitTimer = null;
         game.resultTimer = null;
         game.restartTimer = null;
+        game.focusTimer = null;
+        game.countAnimId = null;
+        resetConfirmButtons();
       }
 
       function prepareAudio() {
@@ -230,10 +258,18 @@
         if (!game.audioContext) {
           const AudioContext = window.AudioContext || window.webkitAudioContext;
           if (!AudioContext) return null;
-          game.audioContext = new AudioContext();
+          try {
+            game.audioContext = new AudioContext();
+          } catch (_) {
+            game.audioContext = null;
+            return null;
+          }
         }
-        if (game.audioContext.state === 'suspended') {
-          game.audioContext.resume().catch(() => {});
+        if (game.audioContext && game.audioContext.state === 'suspended') {
+          try {
+            const res = game.audioContext.resume();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+          } catch (_) {}
         }
         return game.audioContext;
       }
@@ -401,7 +437,8 @@
         updateDuelView();
         showScreen('play');
 
-        window.setTimeout(() => {
+        game.focusTimer = window.setTimeout(() => {
+          game.focusTimer = null;
           elements.arena.focus({ preventScroll: true });
         }, 60);
 
@@ -444,6 +481,7 @@
 
         if (isNewBest) game.record.bestMs = reactionMs;
 
+        const previousStreak = game.streak;
         if (win) {
           game.streak += 1;
           game.record.totalWins += 1;
@@ -468,6 +506,7 @@
           isNewBest,
           waitMs: game.waitMs,
           streak: game.streak,
+          defeatedStreak: win ? game.streak : previousStreak,
         };
 
         saveRecord();
@@ -560,7 +599,9 @@
         if (result.early) {
           return { rank: '⚠️ お手つきフライング', comment: '静寂の中に機あり…「！」をじっと待つべし。' };
         }
-        const streak = result.streak || 0;
+        const streak = result.win
+          ? (result.streak || 0)
+          : (typeof result.defeatedStreak === 'number' ? result.defeatedStreak : (result.streak || 0));
 
         if (!result.win) {
           if (streak === 0) return { rank: '🛡️ 新米剣士', comment: '初戦敗北…道は遠し！一瞬の集中力を研ぎ澄ませ！' };
@@ -608,6 +649,10 @@
           if (elements.reactionHelp) elements.reactionHelp.style.display = 'block';
           if (elements.resultTime) {
             if (result.reactionMs !== null) {
+              if (game.countAnimId) {
+                cancelAnimationFrame(game.countAnimId);
+                game.countAnimId = null;
+              }
               const targetVal = toReactionValue(result.reactionMs);
               const duration = 240;
               const startTime = performance.now();
@@ -619,12 +664,15 @@
                   elements.resultTime.innerHTML = `${String(currentVal).padStart(2, '0')}<small>反応値</small>`;
                 }
                 if (progress < 1) {
-                  requestAnimationFrame(animateCount);
-                } else if (elements.resultTime) {
-                  elements.resultTime.innerHTML = `${formatReaction(result.reactionMs)}<small>反応値</small>`;
+                  game.countAnimId = requestAnimationFrame(animateCount);
+                } else {
+                  game.countAnimId = null;
+                  if (elements.resultTime) {
+                    elements.resultTime.innerHTML = `${formatReaction(result.reactionMs)}<small>反応値</small>`;
+                  }
                 }
               }
-              requestAnimationFrame(animateCount);
+              game.countAnimId = requestAnimationFrame(animateCount);
             } else {
               elements.resultTime.innerHTML = 'MISS<small></small>';
             }
@@ -651,7 +699,7 @@
         if (elements.resultStreak) elements.resultStreak.textContent = `${result.streak} 人`;
         if (elements.resultMaxStreak) elements.resultMaxStreak.textContent = `${game.record.maxStreak} 人`;
         if (elements.resultTotalWins) elements.resultTotalWins.textContent = `${game.record.totalWins} 勝`;
-        if (elements.nextEnemyLabel) elements.nextEnemyLabel.textContent = result.win ? getNextEnemyName() : enemies[0].name;
+        if (elements.nextEnemyLabel) elements.nextEnemyLabel.textContent = result.win ? getNextEnemyName() : getCurrentEnemy().name;
         if (elements.retryButton) {
           elements.retryButton.textContent = result.win
             ? (isLastEnemy() ? '最初から' : (isNormalFinalEnemy() ? '隠しボスへ' : '次の相手へ'))
@@ -757,7 +805,18 @@
       }
 
       function resetRecord() {
-        if (!window.confirm('記録をリセットしますか？')) return;
+        const btn = elements.resetRecordButton;
+        if (btn && !game.resetConfirmTimer) {
+          if (!btn.dataset.defaultText) btn.dataset.defaultText = btn.textContent;
+          btn.textContent = 'もう一度押すとリセット';
+          showToast('もう一度押すと記録をリセットします');
+          game.resetConfirmTimer = window.setTimeout(() => {
+            game.resetConfirmTimer = null;
+            if (btn.dataset.defaultText) btn.textContent = btn.dataset.defaultText;
+          }, 3000);
+          return;
+        }
+        resetConfirmButtons();
         game.record.bestMs = null;
         game.record.maxStreak = 0;
         game.record.totalWins = 0;
@@ -832,7 +891,19 @@
       if (closeHowtoBtn) bindButton(closeHowtoBtn, toggleHowto);
       if (elements.quickRestartButton) {
         bindButton(elements.quickRestartButton, () => {
-          if (window.confirm('最初（一人目）からやり直しますか？')) startRun();
+          const btn = elements.quickRestartButton;
+          if (!game.quickRestartConfirmTimer) {
+            if (!btn.dataset.defaultText) btn.dataset.defaultText = btn.textContent;
+            btn.textContent = 'もう一度で最初へ';
+            showToast('もう一度押すと一人目からやり直します');
+            game.quickRestartConfirmTimer = window.setTimeout(() => {
+              game.quickRestartConfirmTimer = null;
+              if (btn.dataset.defaultText) btn.textContent = btn.dataset.defaultText;
+            }, 3000);
+            return;
+          }
+          resetConfirmButtons();
+          startRun();
         });
       }
       elements.howtoPanel.addEventListener('click', (e) => {

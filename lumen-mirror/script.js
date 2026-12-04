@@ -60,13 +60,57 @@ class GameController {
         this.lastFocusedElement = null;
         this.modalMode = 'import';
 
+        this.pendingTimers = new Set();
+        this.rafId = null;
+
         this.initCanvas();
         this.bindEvents();
         this.initEditorEvents();
         this._showTitleScreen();
 
         this.lastTime = 0;
-        requestAnimationFrame((t) => this.loop(t));
+        this._startLoop();
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                if (this.isDrawing) {
+                    this.isDrawing = false;
+                    audio.stopIceScratch();
+                }
+                this._stopLoop();
+            } else {
+                this._startLoop();
+            }
+        });
+    }
+
+    _scheduleTimer(fn, delay) {
+        const id = setTimeout(() => {
+            this.pendingTimers.delete(id);
+            fn();
+        }, delay);
+        this.pendingTimers.add(id);
+        return id;
+    }
+
+    _clearPendingTimers() {
+        for (const id of this.pendingTimers) {
+            clearTimeout(id);
+        }
+        this.pendingTimers.clear();
+    }
+
+    _startLoop() {
+        if (this.rafId !== null) return;
+        this.lastTime = 0;
+        this.rafId = requestAnimationFrame((t) => this.loop(t));
+    }
+
+    _stopLoop() {
+        if (this.rafId !== null) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+        }
+        this.lastTime = 0;
     }
 
     initCanvas() {
@@ -91,10 +135,13 @@ class GameController {
     // ---- UI Helpers ----
     _unlock() {
         audio.init();
-        if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume();
+        if (audio.ctx && audio.ctx.state === 'suspended') {
+            audio.ctx.resume().catch(() => {});
+        }
     }
 
     _showTitleScreen() {
+        this._clearPendingTimers();
         this.state = STATE.TITLE;
         document.getElementById('start-screen').classList.remove('hidden');
         document.getElementById('stage-select').classList.add('hidden');
@@ -104,6 +151,7 @@ class GameController {
     }
 
     _showStageSelect() {
+        this._clearPendingTimers();
         this.state = STATE.STAGE_SELECT;
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('stage-select').classList.remove('hidden');
@@ -151,6 +199,7 @@ class GameController {
     }
 
     _startStage(idx) {
+        this._clearPendingTimers();
         this.state = STATE.PLAYING;
         document.getElementById('stage-select').classList.add('hidden');
         document.getElementById('overlay').classList.add('hidden');
@@ -454,6 +503,7 @@ class GameController {
 
     // ---- Stage Loading ----
     loadStage(idx, isCustom = false, customTmpl = null) {
+        this._clearPendingTimers();
         let tmpl;
         if (isCustom) {
             tmpl = customTmpl;
@@ -495,7 +545,7 @@ class GameController {
             // Show stage-specific hints
             if (tmpl.hints && tmpl.hints.length > 0) {
                 tmpl.hints.forEach((hint, i) => {
-                    setTimeout(() => this.showToast(hint, true), 1200 + i * 2000);
+                    this._scheduleTimer(() => this.showToast(hint, true), 1200 + i * 2000);
                 });
             }
         }
@@ -592,6 +642,7 @@ class GameController {
     }
 
     nextStage() {
+        this._clearPendingTimers();
         document.getElementById('overlay').classList.add('hidden');
         if (this.currentStageIdx === -1) {
             this.stopTestPlayAndReturnToEditor();
@@ -601,7 +652,7 @@ class GameController {
             this._startStage(this.currentStageIdx + 1);
         } else {
             this.showToast("幾何学アーカイブをすべてクリアしました！");
-            setTimeout(() => this._showStageSelect(), 2000);
+            this._scheduleTimer(() => this._showStageSelect(), 2000);
         }
     }
 
@@ -805,7 +856,8 @@ class GameController {
 
             selectBtn.style.display = 'none';
 
-            setTimeout(() => {
+            this._scheduleTimer(() => {
+                if (this.state !== STATE.CLEAR) return;
                 document.getElementById('overlay').classList.remove('hidden');
                 this.updateHUD();
             }, CONFIG.CLEAR_OVERLAY_DELAY);
@@ -843,7 +895,8 @@ class GameController {
         // Show NEXT_STAGE or hide it on last stage
         nextBtn.style.display = this.currentStageIdx + 1 < STAGE_TEMPLATES.length ? 'block' : 'none';
 
-        setTimeout(() => {
+        this._scheduleTimer(() => {
+            if (this.state !== STATE.CLEAR) return;
             document.getElementById('overlay').classList.remove('hidden');
             this.updateHUD();
         }, CONFIG.CLEAR_OVERLAY_DELAY);
@@ -851,16 +904,22 @@ class GameController {
 
     // ---- Main Loop ----
     loop(timestamp) {
+        if (document.hidden) {
+            this.rafId = null;
+            this.lastTime = 0;
+            return;
+        }
         if (!this.lastTime) this.lastTime = timestamp;
         const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
         this.lastTime = timestamp;
         this.update(dt);
         this.draw();
-        requestAnimationFrame((t) => this.loop(t));
+        this.rafId = requestAnimationFrame((t) => this.loop(t));
     }
 
     update(dt) {
         if (this.prism) this.prism.update(dt);
+        if (this.blackholes) this.blackholes.forEach(bh => bh.update(dt));
         this.particles.update(dt);
         if (this.portals) this.portals.forEach(p => p.update(dt));
         if (this.blocks) {
@@ -939,7 +998,7 @@ class GameController {
                                 this.state = (this.currentStageIdx === -1) ? STATE.EDIT_PLAYING : STATE.PLAYING;
                                 this.particles.spawn(next.x, next.y, next.color || '#00f3ff', 20);
                                 this.showToast("光は幾何学から外れ、深淵に消えた");
-                                setTimeout(() => {
+                                this._scheduleTimer(() => {
                                     this.calculateLaserPath();
                                     this.updateHUD();
                                 }, 800);
@@ -949,7 +1008,7 @@ class GameController {
                                 this.particles.spawn(next.x, next.y, '#ff003c', 25);
                                 audio.playCrystalClang(next.x);
                                 this.showToast("障壁に衝突。光子は消滅しました");
-                                setTimeout(() => {
+                                this._scheduleTimer(() => {
                                     this.calculateLaserPath();
                                     this.updateHUD();
                                 }, 800);
@@ -975,7 +1034,7 @@ class GameController {
                 if (!this.hasHitPrism && this.state === STATE.EMITTING) {
                     this.state = (this.currentStageIdx === -1) ? STATE.EDIT_PLAYING : STATE.PLAYING;
                     this.showToast("光は幾何学から外れ、深淵に消えた");
-                    setTimeout(() => {
+                    this._scheduleTimer(() => {
                         this.calculateLaserPath();
                         this.updateHUD();
                     }, 800);

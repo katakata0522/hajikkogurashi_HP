@@ -79,7 +79,7 @@
   <main class="site-container">
 
         <!-- TOP-LEFT PIXEL SPARKLE CLUSTER -->
-        <svg style="position:absolute; top: 8px; left: 8px; width: 48px; height: 95px; pointer-events:none; z-index:2;" viewBox="0 0 48 95" shape-rendering="crispEdges">
+        <svg class="corner-sparkle-svg" aria-hidden="true" style="position:absolute; top: 8px; left: 8px; width: 48px; height: 95px; pointer-events:none; z-index:2;" viewBox="0 0 48 95" shape-rendering="crispEdges">
           <rect x="6" y="2" width="2" height="10" fill="#ff66d9"/>
           <rect x="2" y="6" width="10" height="2" fill="#ff66d9"/>
           <rect x="5" y="5" width="4" height="4" fill="#ffffff"/>
@@ -97,7 +97,7 @@
         </svg>
 
         <!-- TOP-RIGHT PIXEL SPARKLE CLUSTER -->
-        <svg style="position:absolute; top: 8px; right: 8px; width: 56px; height: 90px; pointer-events:none; z-index:2;" viewBox="0 0 56 90" shape-rendering="crispEdges">
+        <svg class="corner-sparkle-svg" aria-hidden="true" style="position:absolute; top: 8px; right: 8px; width: 56px; height: 90px; pointer-events:none; z-index:2;" viewBox="0 0 56 90" shape-rendering="crispEdges">
           <rect x="6" y="7" width="4" height="2" fill="#7b2cbf"/>
           <rect x="13" y="7" width="4" height="2" fill="#00f5ff"/>
           <rect x="26" y="7" width="2" height="2" fill="#ffd700"/>
@@ -117,7 +117,7 @@
         </svg>
 
         <!-- BOTTOM-LEFT PIXEL SPARKLE CLUSTER -->
-        <svg style="position:absolute; bottom: 8px; left: 8px; width: 58px; height: 68px; pointer-events:none; z-index:2;" viewBox="0 0 58 68" shape-rendering="crispEdges">
+        <svg class="corner-sparkle-svg" aria-hidden="true" style="position:absolute; bottom: 8px; left: 8px; width: 58px; height: 68px; pointer-events:none; z-index:2;" viewBox="0 0 58 68" shape-rendering="crispEdges">
           <rect x="6" y="2" width="2" height="2" fill="#ff00a0"/>
           <rect x="6" y="9" width="2" height="4" fill="#7b2cbf"/>
           <rect x="6" y="16" width="2" height="2" fill="#ffffff"/>
@@ -231,17 +231,24 @@
         <section class="hero-frame" aria-label="Hero Banner">
           <div class="hero-inner">
             <!-- Upgraded High-Density Pixel Art Scene Canvas (640x180 virtual pixels) -->
-            <canvas id="hero-pixel-canvas" width="640" height="180"></canvas>
+            <canvas id="hero-pixel-canvas" width="640" height="180" data-camera="desk" role="img" aria-label="Corner Neighbor 深夜の屋根裏工房ドット絵シーン（タップして換気扇・デスクランプ・猫・雨窓などに触れます）"></canvas>
 
             <!-- Interactive Cat Speech Bubble -->
             <div class="cat-speech-bubble" id="cat-bubble">🐾 ゴロゴロ… 世界の端っこで開発中ニャ</div>
 
+            <!-- Mobile Hero Pixel Art Camera Controls (<= 768px only) -->
+            <div class="hero-mobile-camera-bar" role="group" aria-label="ドット絵の表示エリア切替">
+              <button type="button" class="hero-cam-btn active" data-hero-cam="desk" aria-pressed="true">💻 デスク</button>
+              <button type="button" class="hero-cam-btn" data-hero-cam="skyline" aria-pressed="false">🌃 雨の夜景</button>
+              <button type="button" class="hero-cam-btn" data-hero-cam="full" aria-pressed="false">🖼️ 全体表示</button>
+            </div>
+
             <!-- Hero Callout Box (Right Side) -->
             <div class="hero-overlay-card">
-              <div class="hero-kicker" style="font-family:var(--font-pixel-jp); font-size:11px; color:#94a3b8; letter-spacing:0.8px; margin-bottom:4px;">
+              <div class="hero-kicker">
                 インディーゲーム制作サークル
               </div>
-              <h1 class="hero-title-jp" style="margin-bottom:12px;">
+              <h1 class="hero-title-jp">
                 世界の端っこでゲームを作る
               </h1>
               <a href="#games" class="btn-enter-base" id="btn-enter-base" style="text-decoration:none; display:inline-block;" aria-label="ゲーム一覧へスクロール">ゲームを遊ぶ ▼</a>
@@ -598,19 +605,19 @@
           <!-- RIGHT SIDEBAR COLUMN: Updates & Development Log -->
           <aside class="transmission-sidebar" aria-label="サークル最新情報">
             <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin: 2px 0 10px 0;">
-                <h3 style="margin: 0; font-size: 13.5px; font-weight: 700; color: #f1f5f9; letter-spacing: 0.4px; font-family: var(--font-pixel-jp);">
-                  📡 最新情報 // UPDATES
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin: 2px 0 10px 0;">
+                <h3 style="margin: 0; font-size: 13.5px; font-weight: 700; color: #f1f5f9; letter-spacing: 0.4px; font-family: var(--font-pixel-jp); white-space: nowrap;">
+                  📡 最新情報
                 </h3>
-                <a href="/news.html" style="color:#00f5ff; font-family:var(--font-pixel-jp); font-size:10px; text-decoration:none; border:1px solid #2e3346; padding:2px 6px; border-radius:3px; transition:all 0.15s ease;" title="お知らせ一覧へ">
+                <a href="/news.html" class="sidebar-all-link" title="お知らせ一覧へ">
                   一覧 ▸
                 </a>
               </div>
 
               <!-- Real, High-Contrast Updates List (Accessible & Clear) -->
-              <div class="transmission-news-list" style="font-size: 11.5px; line-height: 1.65; color: #cbd5e1; font-family: var(--font-pixel-jp); display: flex; flex-direction: column; gap: 8px;">
+              <div class="transmission-news-list" style="font-size: 12px; line-height: 1.65; color: #cbd5e1; font-family: var(--font-pixel-jp); display: flex; flex-direction: column; gap: 7px;">
                 <div style="border-bottom: 1px solid #222638; padding-bottom: 6px;">
-                  <span style="color:#00f5ff; font-weight:bold;">[NEW]</span> 新トップページプレビュー公開
+                  <span style="color:#00f5ff; font-weight:bold;">[03.31]</span> 公式サイトを刷新＆作品一覧を整理
                 </div>
                 <div style="border-bottom: 1px solid #222638; padding-bottom: 6px;">
                   <span style="color:#ff2a9d; font-weight:bold;">[ROM]</span> ブラウザミニゲーム全9作品稼働中
@@ -622,24 +629,24 @@
             </div>
 
             <div>
-              <!-- Real Note Development Log Card (Replaces fake subscribe form) -->
-              <div class="subscribe-box" style="margin-top: 10px; background: #131726; border: 1px solid #28304a; border-radius: 6px; padding: 12px 14px;">
-                <div style="font-size: 12px; color: #00f5ff; font-weight: 700; font-family: var(--font-pixel-jp); margin-bottom: 4px;">
+              <!-- Real Note Development Log Card -->
+              <div class="subscribe-box" style="margin-top: 10px; background: #131726; border: 1px solid #28304a; border-radius: 6px; padding: 11px 12px;">
+                <div style="font-size: 12.5px; color: #00f5ff; font-weight: 700; font-family: var(--font-pixel-jp); margin-bottom: 4px;">
                   📖 公式 note 開発手記
                 </div>
-                <div style="font-size: 11px; color: #94a3b8; line-height: 1.5; margin-bottom: 10px;">
-                  泥臭い制作過程や仕様書、開発の裏側を随時お届けしています。
+                <div style="font-size: 11.5px; color: #94a3b8; line-height: 1.5; margin-bottom: 9px;">
+                  制作過程や仕様書、開発の裏側を随時お届けしています。
                 </div>
-                <a href="https://note.com/hajikkogurashi01" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; background: #1c2236; border: 1px solid #3b466b; color: #ffffff; font-family: var(--font-mono); font-size: 11px; font-weight: bold; padding: 7px 10px; border-radius: 4px; text-decoration: none; transition: all 0.15s ease;" aria-label="公式note開発手記を開く">
+                <a href="https://note.com/hajikkogurashi01" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; background: #1c2236; border: 1px solid #3b466b; color: #ffffff; font-family: var(--font-mono); font-size: 12px; font-weight: bold; padding: 8px 10px; border-radius: 4px; text-decoration: none; transition: all 0.15s ease;" aria-label="公式note開発手記を開く">
                   <span>note を読む</span> ↗
                 </a>
               </div>
 
               <!-- Bottom 3 Pixel Hardware / Controller Tiles -->
-              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 12px;">
-                <!-- Tile 1: D-Pad Cross 1 -->
-                <div class="hw-tile" data-hw="dpad" title="All 9 Mini-Games Launcher">
-                  <svg width="28" height="28" viewBox="0 0 28 28" shape-rendering="crispEdges">
+              <div class="hw-tiles-grid">
+                <!-- Tile 1: All 9 Games -->
+                <button type="button" class="hw-tile" data-hw="dpad" title="ミニゲーム全9作品を開く" aria-label="ミニゲーム全9作品を開く">
+                  <svg width="24" height="24" viewBox="0 0 28 28" shape-rendering="crispEdges" aria-hidden="true">
                     <rect x="10" y="3" width="8" height="22" fill="#464959"/>
                     <rect x="3" y="10" width="22" height="8" fill="#464959"/>
                     <rect x="11" y="4" width="6" height="20" fill="#55586b"/>
@@ -651,11 +658,12 @@
                     <rect x="12" y="13" width="2" height="2" fill="#ef4444"/>
                     <rect x="14" y="13" width="2" height="2" fill="#38bdf8"/>
                   </svg>
-                </div>
+                  <span class="hw-tile-label">全9本</span>
+                </button>
 
-                <!-- Tile 2: D-Pad Cross 2 with Red/Orange & Blue LEDs -->
-                <div class="hw-tile" data-hw="axis" title="Members / メンバー紹介">
-                  <svg width="28" height="28" viewBox="0 0 28 28" shape-rendering="crispEdges">
+                <!-- Tile 2: Members -->
+                <button type="button" class="hw-tile" data-hw="axis" title="メンバー紹介へ" aria-label="メンバー紹介へ">
+                  <svg width="24" height="24" viewBox="0 0 28 28" shape-rendering="crispEdges" aria-hidden="true">
                     <rect x="10" y="3" width="8" height="22" fill="#464959"/>
                     <rect x="5" y="9" width="18" height="10" fill="#464959"/>
                     <rect x="11" y="4" width="6" height="20" fill="#55586b"/>
@@ -666,11 +674,12 @@
                     <rect x="18" y="13" width="2" height="2" fill="#232530"/>
                     <rect x="13" y="13" width="2" height="2" fill="#3b82f6"/>
                   </svg>
-                </div>
+                  <span class="hw-tile-label">メンバー</span>
+                </button>
 
-                <!-- Tile 3: Retro Gamepad Icon -->
-                <div class="hw-tile" data-hw="gamepad" title="About & News / 秘密基地について">
-                  <svg width="30" height="24" viewBox="0 0 30 24" shape-rendering="crispEdges">
+                <!-- Tile 3: About Us -->
+                <button type="button" class="hw-tile" data-hw="gamepad" title="サークル紹介へ" aria-label="サークル紹介へ">
+                  <svg width="26" height="22" viewBox="0 0 30 24" shape-rendering="crispEdges" aria-hidden="true">
                     <rect x="5" y="5" width="20" height="11" fill="#55586b"/>
                     <rect x="3" y="8" width="5" height="11" fill="#464959"/>
                     <rect x="22" y="8" width="5" height="11" fill="#464959"/>
@@ -682,7 +691,8 @@
                     <rect x="21" y="8" width="2" height="2" fill="#eab308"/>
                     <rect x="19" y="10" width="2" height="2" fill="#3b82f6"/>
                   </svg>
-                </div>
+                  <span class="hw-tile-label">活動紹介</span>
+                </button>
               </div>
             </div>
           </aside>
@@ -690,8 +700,8 @@
         </section>
 
         <!-- NON-INTRUSIVE RETRO TOAST -->
-        <div id="retro-toast" style="display:none; position:fixed; bottom: 22px; right: 24px; background: rgba(14, 15, 24, 0.96); border: 2px solid #00f5ff; box-shadow: 0 0 20px rgba(0,245,255,0.45); border-radius: 6px; padding: 10px 16px; z-index: 120; font-family: var(--font-pixel-jp); font-size: 12px; color: #fff;">
-          <span id="retro-toast-text" style="color:#00f5ff;"></span>
+        <div id="retro-toast" class="retro-toast" role="status" aria-live="polite" style="display:none;">
+          <span id="retro-toast-text" class="retro-toast-text"></span>
         </div>
 
 
@@ -775,9 +785,14 @@
                 </div>
               </div>
 
-              <!-- CRT Bezel & Dynamic Canvas -->
-              <div class="crt-screen-bezel" id="crt-screen-bezel" tabindex="0" role="region" aria-label="レトロCRTミニゲーム画面 (クリックまたはSpace/Enterキーで操作)" title="画面をクリックまたはSpace/Enterキーで操作・遊ぶ！">
+              <!-- Dedicated Channel Strip above Canvas (prevents HUD overlap) -->
+              <div class="crt-channel-strip">
                 <div class="crt-osd-channel" id="crt-osd-channel">CH.01 [ギリギリ・ブレーキ！]</div>
+                <span class="crt-signal-badge">LIVE</span>
+              </div>
+
+              <!-- CRT Bezel & Dynamic Canvas -->
+              <div class="crt-screen-bezel" id="crt-screen-bezel" tabindex="0" role="region" aria-label="レトロCRTミニゲーム画面 (タップ・クリックまたはSpace/Enterキーで操作)" title="画面をタップ・クリックまたはSpace/Enterキーで操作・遊ぶ！">
                 <div class="crt-osd-action" id="crt-osd-action">CLICK TO ACCEL! 🏎️</div>
                 <canvas id="mini-crt-canvas" width="640" height="400" aria-label="ミニゲーム描画キャンバス"></canvas>
                 <!-- Screen Reader Live Announcements -->
@@ -820,6 +835,9 @@
                   <span class="crt-kb-sep">/</span>
                   <kbd class="crt-kbd">R</kbd> リトライ
                 </div>
+                <div class="crt-touch-hint-pill" aria-label="タッチ操作ガイド">
+                  👆 画面タップで操作 / 上のROMボタンで切替
+                </div>
               </div>
               <div class="mini-console-cta-wrap">
                 <a id="btn-mini-play-full" href="/girigiri-brake/" target="_blank" rel="noopener" class="btn-mini-play-prominent" aria-label="本編を全画面で遊ぶ">
@@ -859,14 +877,14 @@
                   <span>メール</span>
                   <span style="font-size:10px; color:#71788f; font-weight:normal;">/ CONTACT</span>
                 </div>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px;">
+                <div class="dispatch-mail-row" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px;">
                   <span class="dispatch-subtext" id="mail-text">hajikkogurashi.official@gmail.com</span>
-                  <button id="btn-copy-mail" style="background:#1c2033; border:1px solid #373e5e; color:#00f5ff; font-family:var(--font-pixel-jp); font-size:9px; padding:2px 7px; border-radius:3px; cursor:pointer; transition:all 0.15s;" title="メールアドレスをコピー">
+                  <button type="button" id="btn-copy-mail" style="background:#1c2033; border:1px solid #373e5e; color:#00f5ff; font-family:var(--font-pixel-jp); font-size:11px; padding:4px 10px; min-height:30px; border-radius:4px; cursor:pointer; transition:all 0.15s;" title="メールアドレスをコピー">
                     📋 コピー
                   </button>
                 </div>
-                <div style="margin-top:6px;">
-                  <a href="mailto:hajikkogurashi.official@gmail.com" style="color:#ff2a9d; font-family:var(--font-pixel-jp); font-size:10.5px; text-decoration:underline;">
+                <div style="margin-top:8px;">
+                  <a href="mailto:hajikkogurashi.official@gmail.com" style="color:#ff2a9d; font-family:var(--font-pixel-jp); font-size:12px; text-decoration:underline;">
                     ▸ メールアプリを起動して連絡する
                   </a>
                 </div>

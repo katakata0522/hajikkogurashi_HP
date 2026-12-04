@@ -213,26 +213,34 @@ class AudioManager {
     }
 
     init() {
-        if (this.initialized) return;
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        try {
-            const ctx = new AudioContext();
-            const masterGain = ctx.createGain();
-            masterGain.gain.value = 0.3;
-            masterGain.connect(ctx.destination);
-            this.ctx = ctx;
-            this.masterGain = masterGain;
-            this.initialized = true;
-        } catch (_) {
-            this.ctx = null;
-            this.masterGain = null;
-            this.initialized = false;
+        if (!this.initialized) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            try {
+                const ctx = new AudioContext();
+                const masterGain = ctx.createGain();
+                masterGain.gain.value = 0.3;
+                masterGain.connect(ctx.destination);
+                this.ctx = ctx;
+                this.masterGain = masterGain;
+                this.initialized = true;
+            } catch (_) {
+                this.ctx = null;
+                this.masterGain = null;
+                this.initialized = false;
+                return;
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
         }
     }
 
     playTone(freq, type, duration, vol = 1.0) {
         if (this.isMuted || !this.initialized || !this.ctx) return;
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         
@@ -257,7 +265,10 @@ class AudioManager {
                 break;
             case 'blackhole':
                 // Suck sound
-                if (this.isMuted || !this.initialized) return;
+                if (this.isMuted || !this.initialized || !this.ctx) return;
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
                 osc.type = 'sine';
@@ -307,9 +318,18 @@ class UIManager {
         this.achievementsModal = document.getElementById('achievements-modal');
         this.achievementsList = document.getElementById('achievements-list');
         this.toastContainer = document.getElementById('toast-container');
+        this.gameOverTimer = null;
+    }
+
+    cancelGameOverTimer() {
+        if (this.gameOverTimer !== null) {
+            clearTimeout(this.gameOverTimer);
+            this.gameOverTimer = null;
+        }
     }
 
     startGameUI(showTutorial) {
+        this.cancelGameOverTimer();
         this.startScreen.classList.remove('active');
         this.resultScreen.classList.remove('active');
         this.hud.classList.remove('hidden');
@@ -336,6 +356,7 @@ class UIManager {
     }
 
     showGameOver(score, bestScore, isNewRecord) {
+        this.cancelGameOverTimer();
         this.hud.classList.add('hidden');
         this.hintText.classList.add('hidden');
         
@@ -352,7 +373,10 @@ class UIManager {
             this.newRecordBadge.classList.add('hidden');
         }
 
-        setTimeout(() => { this.resultScreen.classList.add('active'); }, 1000);
+        this.gameOverTimer = setTimeout(() => {
+            this.gameOverTimer = null;
+            this.resultScreen.classList.add('active');
+        }, 1000);
     }
 
     updateNextAchievement(stats) {
@@ -623,6 +647,7 @@ class GameController {
 
         this.lastTime = 0;
         this.animationId = null;
+        this.tutorialTimer = null;
 
         this.initCanvas();
         this.bindEvents();
@@ -677,8 +702,12 @@ class GameController {
             };
         };
 
+        const isInteractiveTarget = (target) => Boolean(
+            target && target.closest && target.closest('button, a, input, label')
+        );
+
         const handleDown = (e) => {
-            if (e.target.tagName === 'BUTTON') return;
+            if (isInteractiveTarget(e?.target)) return;
             if (e) { e.preventDefault(); }
             
             if (this.gameState === STATE.PLAYING) {
@@ -712,7 +741,7 @@ class GameController {
         };
 
         const handleUp = (e) => {
-            if (e?.target?.tagName === 'BUTTON') return;
+            if (isInteractiveTarget(e?.target)) return;
             if (e) { e.preventDefault(); }
             this.isDrawing = false;
             this.points = [];
@@ -734,15 +763,30 @@ class GameController {
 
         this.canvas.addEventListener('mousedown', handleDown);
         this.canvas.addEventListener('mousemove', handleMove);
-        window.addEventListener('mouseup', (e) => { handleUp(e); checkDoubleTap(); });
+        window.addEventListener('mouseup', (e) => {
+            handleUp(e);
+            if (!isInteractiveTarget(e?.target)) checkDoubleTap();
+        });
         
         this.canvas.addEventListener('touchstart', handleDown, {passive: false});
         this.canvas.addEventListener('touchmove', handleMove, {passive: false});
         window.addEventListener('touchend', (e) => {
             handleUp(e);
-            if (e.target.tagName !== 'BUTTON') checkDoubleTap();
+            if (!isInteractiveTarget(e?.target)) checkDoubleTap();
         }, {passive: false});
         window.addEventListener('touchcancel', handleUp, {passive: false});
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.isDrawing = false;
+                this.points = [];
+                this.mouseX = null;
+                this.mouseY = null;
+                this.lastTime = 0;
+            } else {
+                this.lastTime = 0;
+            }
+        });
 
         document.getElementById('start-btn').addEventListener('click', () => this.startGame());
         document.getElementById('retry-btn').addEventListener('click', () => this.startGame());
@@ -795,6 +839,10 @@ class GameController {
     }
 
     startGame() {
+        if (this.tutorialTimer !== null) {
+            clearTimeout(this.tutorialTimer);
+            this.tutorialTimer = null;
+        }
         this.audio.init();
         this.audio.playEffect('start');
         this.gameState = STATE.PLAYING;
@@ -862,6 +910,10 @@ class GameController {
     }
 
     triggerGameOver() {
+        if (this.tutorialTimer !== null) {
+            clearTimeout(this.tutorialTimer);
+            this.tutorialTimer = null;
+        }
         this.gameState = STATE.GAMEOVER;
         this.audio.playEffect('gameover');
         this.isDrawing = false;
@@ -997,7 +1049,10 @@ class GameController {
             markTutorialSeen();
             
             // 吸い込まれたアニメーション（約0.25秒）の余韻を残して1秒後に本番スタート
-            setTimeout(() => {
+            if (this.tutorialTimer !== null) clearTimeout(this.tutorialTimer);
+            this.tutorialTimer = setTimeout(() => {
+                this.tutorialTimer = null;
+                if (this.gameState !== STATE.PLAYING) return;
                 this.ui.hideHint();
                 this.ui.showToast('チュートリアル完了！本番スタート！');
                 

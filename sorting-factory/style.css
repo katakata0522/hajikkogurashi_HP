@@ -24,6 +24,7 @@ body {
     overflow: hidden;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -398,4 +399,17 @@ canvas {
 @keyframes alertSlam {
     0% { transform: translateY(-50%) scale(1.1); opacity: 0; }
     100% { transform: translateY(-50%) scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bg-effect.moving,
+    .blink,
+    .rule-alert {
+        animation: none !important;
+    }
+    .screen,
+    .rule-display,
+    .action-btn {
+        transition: none !important;
+    }
 }

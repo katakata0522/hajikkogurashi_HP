@@ -1318,7 +1318,7 @@
     }
 
     @media (max-width: 520px) {
-      .sound-button { top: 0; right: 0; min-height: 32px; padding: 5px 8px; font-size: 0.78rem; }
+      .sound-button { top: 0; right: 0; min-height: 36px; padding: 6px 10px; font-size: 0.78rem; }
       .moon { top: -2px; width: 150px; height: 150px; opacity: 0.56; }
       .title-content { padding-top: 44px; }
       h1 { font-size: clamp(3.3rem, 17vw, 5.5rem); line-height: 1.06; }

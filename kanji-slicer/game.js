@@ -274,13 +274,13 @@ class SoundSynth {
 
     suspend() {
         if (this.ctx && this.ctx.state === 'running') {
-            this.ctx.suspend();
+            this.ctx.suspend().catch(() => {});
         }
     }
 
     resume() {
         if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
+            this.ctx.resume().catch(() => {});
         }
     }
 
@@ -318,7 +318,7 @@ class SoundSynth {
         if (!this.ctx) return;
         
         if (this.ctx.state === 'suspended') {
-            this.ctx.resume();
+            this.ctx.resume().catch(() => {});
         }
 
         const now = this.ctx.currentTime;
@@ -695,6 +695,8 @@ function chooseNewMission() {
     nextPreviewEl.textContent = nextKanji;
 }
 
+let scorePopTimer = null;
+
 // Add Score
 function addScore(pts) {
     score += pts;
@@ -704,7 +706,11 @@ function addScore(pts) {
     const scoreBox = document.querySelector('.score-box');
     if (scoreBox) {
         scoreBox.classList.add('pop');
-        setTimeout(() => scoreBox.classList.remove('pop'), 150);
+        if (scorePopTimer) clearTimeout(scorePopTimer);
+        scorePopTimer = setTimeout(() => {
+            scoreBox.classList.remove('pop');
+            scorePopTimer = null;
+        }, 150);
     }
 
     if (score > bestScore) {
@@ -1836,22 +1842,38 @@ function update() {
 }
 
 // Tick Game Loop
+let rafId = null;
+function scheduleNextTick() {
+    if (rafId !== null || document.hidden) return;
+    rafId = requestAnimationFrame(tick);
+}
+
 function tick() {
+    rafId = null;
+    if (document.hidden) return;
     update();
     draw();
-    requestAnimationFrame(tick);
+    scheduleNextTick();
 }
 
 // Switching apps must not keep playing or resume audio behind a pause dialog.
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+        if (rafId !== null) {
+            if (typeof cancelAnimationFrame === 'function') {
+                cancelAnimationFrame(rafId);
+            }
+            rafId = null;
+        }
         handleCancel();
         pauseGame();
         saveDiscoveredKanji();
         soundSynth.suspend();
+    } else {
+        scheduleNextTick();
     }
 });
 
 // Start Game Setup
 chooseNewMission();
-requestAnimationFrame(tick);
+scheduleNextTick();

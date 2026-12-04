@@ -38,6 +38,82 @@
     }
   }
 
+  function formatCrtActionText(text, isTouch) {
+    if (typeof text !== 'string') return '';
+    if (isTouch) {
+      return text.replace(/\bCLICK\b/g, 'TAP').replace(/クリック/g, 'タップ');
+    }
+    return text.replace(/\bTAP\b/g, 'CLICK').replace(/タップ/g, 'クリック');
+  }
+
+  const HERO_CAMERA_PRESETS = {
+    desk: { mode: 'desk', fit: 'cover', objectPositionX: 0.05, objectPositionY: 0.5 },
+    skyline: { mode: 'skyline', fit: 'cover', objectPositionX: 0.88, objectPositionY: 0.5 },
+    full: { mode: 'full', fit: 'contain', objectPositionX: 0.5, objectPositionY: 0.5 },
+    center: { mode: 'center', fit: 'cover', objectPositionX: 0.5, objectPositionY: 0.5 },
+  };
+
+  function resolveHeroCameraConfig(mode) {
+    if (typeof mode === 'string' && Object.prototype.hasOwnProperty.call(HERO_CAMERA_PRESETS, mode)) {
+      return { ...HERO_CAMERA_PRESETS[mode] };
+    }
+    return { ...HERO_CAMERA_PRESETS.desk };
+  }
+
+  function mapCanvasPointer(params) {
+    const {
+      clientX,
+      clientY,
+      rect,
+      canvasWidth = 640,
+      canvasHeight = 180,
+      fit = 'cover',
+      objectPositionX = 0.5,
+      objectPositionY = 0.5,
+    } = params || {};
+
+    if (!rect || rect.width <= 0 || rect.height <= 0 || canvasWidth <= 0 || canvasHeight <= 0) {
+      return { x: 0, y: 0, inBounds: false };
+    }
+
+    const posX = Math.min(1, Math.max(0, Number.isFinite(objectPositionX) ? objectPositionX : 0.5));
+    const posY = Math.min(1, Math.max(0, Number.isFinite(objectPositionY) ? objectPositionY : 0.5));
+    const canvasAspect = canvasWidth / canvasHeight;
+    const elemAspect = rect.width / rect.height;
+
+    let x;
+    let y;
+
+    if (fit === 'contain') {
+      if (elemAspect > canvasAspect) {
+        const renderedHeight = rect.height;
+        const renderedWidth = renderedHeight * canvasAspect;
+        const offsetX = (rect.width - renderedWidth) * posX;
+        x = ((clientX - rect.left - offsetX) / renderedWidth) * canvasWidth;
+        y = ((clientY - rect.top) / renderedHeight) * canvasHeight;
+      } else {
+        const renderedWidth = rect.width;
+        const renderedHeight = renderedWidth / canvasAspect;
+        const offsetY = (rect.height - renderedHeight) * posY;
+        x = ((clientX - rect.left) / renderedWidth) * canvasWidth;
+        y = ((clientY - rect.top - offsetY) / renderedHeight) * canvasHeight;
+      }
+    } else if (elemAspect < canvasAspect) {
+      const renderedWidth = rect.height * canvasAspect;
+      const offsetX = (renderedWidth - rect.width) * posX;
+      x = ((clientX - rect.left + offsetX) / renderedWidth) * canvasWidth;
+      y = ((clientY - rect.top) / rect.height) * canvasHeight;
+    } else {
+      const renderedHeight = rect.width / canvasAspect;
+      const offsetY = (renderedHeight - rect.height) * posY;
+      x = ((clientX - rect.left) / rect.width) * canvasWidth;
+      y = ((clientY - rect.top + offsetY) / renderedHeight) * canvasHeight;
+    }
+
+    const inBounds = x >= 0 && x <= canvasWidth && y >= 0 && y <= canvasHeight;
+    return { x, y, inBounds };
+  }
+
   let sharedAudioCtx = null;
   let customSoundHandler = null;
 
@@ -51,7 +127,12 @@
       const AudioContextClass = globalScope.AudioContext || globalScope.webkitAudioContext;
       if (!AudioContextClass) return;
       if (!sharedAudioCtx) sharedAudioCtx = new AudioContextClass();
-      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+      if (sharedAudioCtx.state === 'suspended') {
+        const resumePromise = sharedAudioCtx.resume();
+        if (resumePromise && typeof resumePromise.catch === 'function') {
+          resumePromise.catch(() => {});
+        }
+      }
 
       const now = sharedAudioCtx.currentTime;
       const osc = sharedAudioCtx.createOscillator();
@@ -245,7 +326,9 @@
 
       btnTop.addEventListener('click', () => {
         triggerShellSfx(btnTop.getAttribute('data-top-sfx') || 'select');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const reduced =
+          globalScope.matchMedia && globalScope.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
       });
     }
   }
@@ -255,6 +338,9 @@
     toggleFontMode,
     toggleFontSize,
     isSafeNavigationUrl,
+    formatCrtActionText,
+    resolveHeroCameraConfig,
+    mapCanvasPointer,
     play8BitSound,
     setSoundHandler,
     mountShell,
