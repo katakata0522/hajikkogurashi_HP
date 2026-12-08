@@ -11,8 +11,8 @@ const STAGE_TEMPLATES = [
         objective: "放射された光子を、右下の結晶（PRISM）へ届けよ",
         gimmickList: [
             { type: 'mirror', name: 'MIRROR (鏡)', desc: '銀の反射面。ドラッグで配置し、完全反射の幾何学を利用して光を屈折させる。' },
-            { type: 'blackhole', name: 'EMITTER (発射台)', desc: '調律エネルギー光子の射出基部。自動で一方向に光線を放ち続ける。' },
-            { type: 'wormhole', name: 'PRISM (結晶)', desc: '調律終着点。光子がここに到達すると、空間の共鳴が完了しステージクリアとなる。' }
+            { type: 'emitter', name: 'EMITTER (発射台)', desc: '調律エネルギー光子の射出基部。自動で一方向に光線を放ち続ける。' },
+            { type: 'prism', name: 'PRISM (結晶)', desc: '調律終着点。光子がここに到達すると、空間の共鳴が完了しステージクリアとなる。' }
         ],
         emitter: { x: 80, y: 150, angle: 0 },
         prism: { x: 520, y: 650, radius: 20 },
@@ -27,11 +27,11 @@ const STAGE_TEMPLATES = [
         displayName: "TUNING_02: DOUBLE_ANGLE",
         gimmicks: "二段階反射",
         story: "第一の調律完了。次の課題——二段階の反射を制御せよ。光の角度は鏡の傾きが支配する。計算せよ。",
-        objective: "二回以上の反射を経由させて、左の結晶（PRISM）へ届けよ",
+        objective: "二回以上の反射を経由させて、右の結晶（PRISM）へ届けよ",
         gimmickList: [
             { type: 'mirror', name: 'MIRROR (鏡)', desc: '二枚の鏡を組み合わせて光を誘導する。鏡を置く順番と角度で届く先が決まる。' },
-            { type: 'blackhole', name: 'EMITTER (発射台)', desc: '斜め45度に向けて光子を射出する。' },
-            { type: 'wormhole', name: 'PRISM (結晶)', desc: 'パズルをクリアするために、効率的な二段階反射ルートを構築せよ。' }
+            { type: 'emitter', name: 'EMITTER (発射台)', desc: '斜め45度に向けて光子を射出する。' },
+            { type: 'prism', name: 'PRISM (結晶)', desc: 'パズルをクリアするために、効率的な二段階反射ルートを構築せよ。' }
         ],
         emitter: { x: 80, y: 150, angle: Math.PI * 0.25 },
         prism: { x: 500, y: 150, radius: 20 },
@@ -49,7 +49,7 @@ const STAGE_TEMPLATES = [
         gimmickList: [
             { type: 'blackhole', name: 'BLACK HOLE (重力特異点)', desc: '強力な重力場を展開し、光子の軌道を湾曲させる。コアに接触した光子は消滅する。' },
             { type: 'mirror', name: 'MIRROR (鏡)', desc: '重力による湾曲を計算し、軌道を微調整するための鏡を引け。' },
-            { type: 'wormhole', name: 'PRISM (結晶)', desc: '重力圏（点線）を巧みに迂回するルート上に配置されている。' }
+            { type: 'prism', name: 'PRISM (結晶)', desc: '重力圏（点線）を巧みに迂回するルート上に配置されている。' }
         ],
         emitter: { x: 80, y: 400, angle: 0 },
         prism: { x: 520, y: 400, radius: 20 },
@@ -68,7 +68,7 @@ const STAGE_TEMPLATES = [
         gimmickList: [
             { type: 'wormhole', name: 'WORMHOLE (ワームホール)', desc: '青（IN）に進入した光子は、角度・速度を維持したまま即座に橙（OUT）より再射出される。' },
             { type: 'mirror', name: 'MIRROR (鏡)', desc: 'ポータルの入口へ光を正しく導くための反射経路を作成する。' },
-            { type: 'blackhole', name: 'EMITTER (発射台)', desc: '直接ポータルに届かない角度で配置されている。鏡による中継が必要。' }
+            { type: 'emitter', name: 'EMITTER (発射台)', desc: '直接ポータルに届かない角度で配置されている。鏡による中継が必要。' }
         ],
         emitter: { x: 80, y: 150, angle: Math.PI * 0.15 },
         prism: { x: 520, y: 650, radius: 20 },
@@ -163,7 +163,7 @@ const STAGE_TEMPLATES = [
         gimmickList: [
             { type: 'colorfilter', name: 'COLOR FILTER (カラーフィルター) [NEW]', desc: '波長同調環。通過した光子の色（波長）をフィルターと同じ色へ強制変化させる。' },
             { type: 'mirror', name: 'MIRROR (鏡)', desc: 'カラーフィルターを通過させ、さらに結晶へ導く精密な折り返し経路を描け。' },
-            { type: 'wormhole', name: 'PRISM (結晶)', desc: '今回は「赤」に調律された光のみを受け入れる。異なる色の光はすり抜ける。' }
+            { type: 'prism', name: 'PRISM (結晶)', desc: '今回は「赤」に調律された光のみを受け入れる。異なる色の光はすり抜ける。' }
         ],
         emitter: { x: 80, y: 150, angle: Math.PI * 0.1 },
         prism: { x: 520, y: 650, radius: 20, targetColor: '#ff003c' },
@@ -184,7 +184,7 @@ const STAGE_TEMPLATES = [
         gimmickList: [
             { type: 'patrol', name: 'PATROL BLOCK (動的遮光障壁) [NEW]', desc: '領域を巡回（往復）する黄色のブロック。予測レーザー軌道は障害物の動きに連動してリアルタイムに変化する。' },
             { type: 'colorfilter', name: 'COLOR FILTER (カラーフィルター)', desc: '今回は光子を「緑」に同調させて結晶へ導く必要がある。' },
-            { type: 'wormhole', name: 'PRISM (結晶)', desc: '緑色に調律された光のみを受け入れるため、必ず緑のフィルターを通過させよ。' }
+            { type: 'prism', name: 'PRISM (結晶)', desc: '緑色に調律された光のみを受け入れるため、必ず緑のフィルターを通過させよ。' }
         ],
         emitter: { x: 80, y: 450, angle: -Math.PI * 0.15 },
         prism: { x: 520, y: 420, radius: 20, targetColor: '#00ff3c' },

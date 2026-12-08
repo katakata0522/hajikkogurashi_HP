@@ -38,6 +38,10 @@
                     <span class="hud-label">SCORE</span>
                     <span id="score-value">0</span>
                 </div>
+                <div class="hud-center">
+                    <button id="hud-sound-btn" class="hud-icon-btn" type="button" title="音声ミュート切替" aria-label="音声ミュート切替">🔊</button>
+                    <button id="hud-pause-btn" class="hud-icon-btn" type="button" title="一時停止" aria-label="一時停止">⏸</button>
+                </div>
                 <div class="hud-right">
                     <span class="hud-label">LIFE</span>
                     <div id="life-container" aria-label="残りライフ3">
@@ -45,6 +49,15 @@
                         <span class="heart active">❤️</span>
                         <span class="heart active">❤️</span>
                     </div>
+                </div>
+            </div>
+
+            <!-- 一時停止オーバーレイ -->
+            <div id="pause-overlay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+                <div class="modal-content cyber-panel pause-box">
+                    <h2 id="pause-title" class="modal-title">PAUSED</h2>
+                    <button id="resume-btn" class="cyber-btn primary" type="button">再開 (RESUME)</button>
+                    <button id="pause-title-btn" class="cyber-btn secondary" type="button">タイトルへ戻る</button>
                 </div>
             </div>
 

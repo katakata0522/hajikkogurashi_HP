@@ -405,6 +405,12 @@ body {
     line-height: 1.8;
 }
 
+#start-screen #start-btn,
+#start-screen #editor-btn {
+    width: 100%;
+    max-width: 400px;
+}
+
 .instruction-box p {
     font-weight: 400;           /* was 300 */
     font-size: 14px;            /* was 12px */
@@ -1174,6 +1180,50 @@ body {
     transform: rotate(-45deg);
 }
 
+.gimmick-visual.emitter {
+    border-color: rgba(0, 243, 255, 0.45);
+    background: radial-gradient(circle, rgba(0, 243, 255, 0.14) 0%, rgba(0, 10, 18, 0.85) 75%);
+    box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+}
+
+.gimmick-visual.emitter::before {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--color-photon);
+    box-shadow: 0 0 8px var(--color-photon-glow);
+}
+
+.gimmick-visual.emitter::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 0;
+    margin-left: 3px;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 8px solid var(--color-photon);
+}
+
+.gimmick-visual.prism {
+    border-color: rgba(255, 0, 127, 0.45);
+    background: radial-gradient(circle, rgba(255, 0, 127, 0.16) 0%, rgba(16, 4, 14, 0.85) 75%);
+    box-shadow: 0 0 10px rgba(255, 0, 127, 0.22);
+}
+
+.gimmick-visual.prism::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--color-prism);
+    background: rgba(255, 0, 127, 0.15);
+    box-shadow: 0 0 8px var(--color-prism-glow);
+    transform: rotate(45deg);
+}
+
 .gimmick-visual.blackhole {
     border-color: rgba(0, 243, 255, 0.3);
     background: radial-gradient(circle, rgba(0, 0, 0, 0.9) 35%, rgba(0, 243, 255, 0.12) 70%, transparent 100%);
@@ -1609,7 +1659,8 @@ body {
     }
     
     .gimmick-visual-mini.mirror { border-color: var(--color-mirror); box-shadow: 0 0 5px var(--color-mirror-glow); background: rgba(192,192,216,0.1); }
-    .gimmick-visual-mini.prism { border-color: var(--color-prism); box-shadow: 0 0 5px var(--color-prism-glow); background: rgba(255,0,127,0.1); }
+    .gimmick-visual-mini.emitter { border-color: var(--color-photon); box-shadow: 0 0 6px var(--color-photon-glow); background: rgba(0,243,255,0.15); border-radius: 50%; }
+    .gimmick-visual-mini.prism { border-color: var(--color-prism); box-shadow: 0 0 5px var(--color-prism-glow); background: rgba(255,0,127,0.15); transform: rotate(45deg) scale(0.85); }
     .gimmick-visual-mini.blackhole { border-color: #00f3ff; box-shadow: 0 0 5px rgba(0, 243, 255, 0.4); background: #000; }
     .gimmick-visual-mini.wormhole { border-color: #00bfff; box-shadow: 0 0 5px rgba(0,191,255,0.4); background: rgba(0,191,255,0.1); }
     .gimmick-visual-mini.block { border-color: var(--color-block); box-shadow: 0 0 5px var(--color-block-glow); background: var(--color-block-bg); }

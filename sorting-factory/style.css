@@ -133,6 +133,47 @@ canvas {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    gap: 10px;
+    z-index: 25;
+}
+
+.hud-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.hud-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+}
+
+.hud-icon-btn {
+    background: rgba(0, 0, 0, 0.78);
+    border: 2px solid rgba(255, 215, 0, 0.45);
+    color: var(--primary-color);
+    border-radius: 10px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 4px 8px;
+    font-size: 1rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s, transform 0.1s;
+}
+
+.hud-icon-btn:hover {
+    border-color: var(--primary-color);
+}
+
+.hud-icon-btn.is-muted {
+    border-color: var(--color-red);
+    color: var(--color-red);
 }
 
 .score-box {
@@ -162,22 +203,32 @@ canvas {
     height: 100%;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: safe center;
     align-items: center;
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.3s;
     background: rgba(17, 17, 24, 0.9);
     backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
     pointer-events: none;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 20px;
+    z-index: 30;
 }
 
 .screen.active {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+}
+
+.pause-screen:not(.hidden) {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    z-index: 40;
 }
 
 .title-container {
@@ -256,16 +307,21 @@ canvas {
 .action-btn:active { transform: scale(0.95); }
 
 .glass-panel {
-    background: rgba(20, 20, 30, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(20, 20, 30, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     padding: 2rem;
     width: 90%;
     max-width: 400px;
     border-radius: 15px;
     height: auto;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    max-height: calc(100% - 16px);
+    overflow-y: auto;
+    margin: auto;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.pause-card {
+    max-width: 340px;
 }
 
 .result-title {
@@ -397,8 +453,8 @@ canvas {
 }
 
 @keyframes alertSlam {
-    0% { transform: translateY(-50%) scale(1.1); opacity: 0; }
-    100% { transform: translateY(-50%) scale(1); opacity: 1; }
+    0% { transform: scale(1.1); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

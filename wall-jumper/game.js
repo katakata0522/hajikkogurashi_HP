@@ -8,6 +8,8 @@ const hud = document.getElementById('hud');
 const scoreDisplay = document.getElementById('score-display');
 const bestTimeDisplay = document.getElementById('best-time-display');
 const pauseBtn = document.getElementById('pause-btn');
+const hudMuteBtn = document.getElementById('hud-mute-btn');
+const pauseMuteBtn = document.getElementById('pause-mute-btn');
 const pauseScreen = document.getElementById('pause-screen');
 const resumeBtn = document.getElementById('resume-btn');
 const quitBtn = document.getElementById('quit-btn');
@@ -91,7 +93,8 @@ function initAudio() {
             audioCtx = new AudioCtor();
         }
         if (audioCtx.state === 'suspended') {
-            audioCtx.resume().catch(() => {});
+            const res = audioCtx.resume();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
         }
     } catch (_) {
         audioCtx = null;
@@ -100,37 +103,55 @@ function initAudio() {
 
 function playSound(type) {
     if (isMuted || !audioCtx) return;
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-    
-    const now = audioCtx.currentTime;
-    
-    if (type === 'jump') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.exponentialRampToValueAtTime(500, now + 0.1);
-        gainNode.gain.setValueAtTime(0.3, now);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-        osc.start(now);
-        osc.stop(now + 0.1);
-    } else if (type === 'walljump') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
-        gainNode.gain.setValueAtTime(0.1, now);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-        osc.start(now);
-        osc.stop(now + 0.1);
-    } else if (type === 'death') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(150, now);
-        osc.frequency.exponentialRampToValueAtTime(10, now + 0.3);
-        gainNode.gain.setValueAtTime(0.4, now);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-        osc.start(now);
-        osc.stop(now + 0.3);
+    try {
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        osc.onended = () => {
+            try {
+                osc.disconnect();
+                gainNode.disconnect();
+            } catch (_) {
+                // Ignore disconnect errors after context teardown.
+            }
+        };
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(500, now + 0.1);
+            gainNode.gain.setValueAtTime(0.0001, now);
+            gainNode.gain.linearRampToValueAtTime(0.3, now + 0.006);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.11);
+        } else if (type === 'walljump') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+            gainNode.gain.setValueAtTime(0.0001, now);
+            gainNode.gain.linearRampToValueAtTime(0.1, now + 0.005);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.11);
+        } else if (type === 'death') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(10, now + 0.3);
+            gainNode.gain.setValueAtTime(0.0001, now);
+            gainNode.gain.linearRampToValueAtTime(0.4, now + 0.008);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.31);
+        } else {
+            osc.disconnect();
+            gainNode.disconnect();
+        }
+    } catch (_) {
+        // Ignore audio scheduling errors when audio context is unavailable.
     }
 }
 
@@ -185,9 +206,7 @@ const player = {
     canDoubleJump: true,
     scaleX: 1.0, 
     scaleY: 1.0,
-    wasGrounded: false,
-    coyoteTimer: 0,
-    jumpBufferTimer: 0
+    wasGrounded: false
 };
 
 let platforms = [];
@@ -221,12 +240,16 @@ function initGame() {
     
     currentDistance = 0;
     maxDistance = 0;
+    scoreDisplay.innerText = "0m";
     cameraY = 0;
     highestY = player.y;
     hasShownNewRecordPopup = false;
     nextMilestone = 50;
     newRecordDisplay.style.display = 'none';
+    newRecordDisplay.style.animation = 'none';
+    newRecordDisplay.style.opacity = '';
     milestoneDisplay.style.display = 'none';
+    milestoneDisplay.style.animation = 'none';
     runFlash.classList.remove('show');
     
     platforms = [
@@ -369,9 +392,8 @@ function jump() {
     if (player.x <= 4) isWallLeft = true;
     if (player.x + player.width >= canvas.width - 4) isWallRight = true;
     
-    if (isGrounded || player.coyoteTimer > 0) {
+    if (isGrounded) {
         player.vy = JUMP_FORCE;
-        player.coyoteTimer = 0;
         player.canDoubleJump = true;
         player.scaleX = 0.5;
         player.scaleY = 1.5;
@@ -567,6 +589,10 @@ function update() {
             safeWriteBestDistance(bestDistance);
             updateBestDistanceUI();
             newRecordDisplay.style.display = 'block';
+            newRecordDisplay.style.animation = 'none';
+            newRecordDisplay.style.opacity = '';
+            void newRecordDisplay.offsetWidth;
+            newRecordDisplay.style.animation = 'popUp 2s ease-out forwards';
         }
     };
 
@@ -577,14 +603,23 @@ function update() {
         screenShake = 15;
         gameState = 'dead';
         pauseBtn.style.display = 'none';
+        if (hudMuteBtn) hudMuteBtn.style.display = 'none';
         runFlash.classList.add('show');
         if (deathRestartTimer !== null) clearTimeout(deathRestartTimer);
         deathRestartTimer = setTimeout(() => {
             deathRestartTimer = null;
             if (gameState === 'dead') {
-                gameState = 'playing';
-                pauseBtn.style.display = 'flex';
                 initGame();
+                if (document.hidden) {
+                    gameState = 'paused';
+                    pauseScreen.style.display = 'flex';
+                    pauseBtn.style.display = 'none';
+                    if (hudMuteBtn) hudMuteBtn.style.display = 'none';
+                } else {
+                    gameState = 'playing';
+                    pauseBtn.style.display = 'flex';
+                    if (hudMuteBtn) hudMuteBtn.style.display = 'flex';
+                }
             }
         }, 500);
         return;
@@ -618,16 +653,15 @@ function draw() {
     ctx.fillStyle = getBackgroundColor(currentDistance);
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
-    // Draw Parallax Stars
+    // Draw Infinite Parallax Stars
     let starAlpha = Math.max(0, Math.min(1, (currentDistance - 80) / 40)); 
     if (starAlpha > 0) {
-        ctx.save();
-        ctx.translate(0, -cameraY * 0.2); 
+        const span = canvas.height;
         for (let s of stars) {
+            const sy = (((s.y - cameraY * 0.2) % span) + span) % span;
             ctx.fillStyle = `rgba(255, 255, 255, ${s.opacity * starAlpha})`;
-            ctx.fillRect(s.x, s.y, s.size, s.size);
+            ctx.fillRect(s.x, sy, s.size, s.size);
         }
-        ctx.restore();
     }
     
     ctx.save();
@@ -824,6 +858,7 @@ function startRun() {
     pauseScreen.style.display = 'none';
     hud.style.display = 'flex';
     pauseBtn.style.display = 'flex';
+    if (hudMuteBtn) hudMuteBtn.style.display = 'flex';
     initGame();
     gameState = 'playing';
 }
@@ -833,12 +868,20 @@ function togglePause() {
         gameState = 'paused';
         pauseScreen.style.display = 'flex';
         pauseBtn.style.display = 'none';
-        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+        if (hudMuteBtn) hudMuteBtn.style.display = 'none';
+        if (audioCtx && audioCtx.state === 'running') {
+            const res = audioCtx.suspend();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+        }
     } else if (gameState === 'paused') {
         gameState = 'playing';
         pauseScreen.style.display = 'none';
         pauseBtn.style.display = 'flex';
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        if (hudMuteBtn) hudMuteBtn.style.display = 'flex';
+        if (audioCtx && audioCtx.state === 'suspended') {
+            const res = audioCtx.resume();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+        }
     }
 }
 
@@ -857,26 +900,46 @@ quitBtn.addEventListener('click', () => {
     if (muteContainer) muteContainer.style.display = 'block';
     hud.style.display = 'none';
     pauseBtn.style.display = 'none';
+    if (hudMuteBtn) hudMuteBtn.style.display = 'none';
     initGame();
     gameState = 'start'; 
 });
 
 const handleJump = (e) => {
-    if (e.target && (e.target.id === 'pause-btn' || e.target.closest?.('#pause-btn') || e.target.id === 'resume-btn' || e.target.id === 'quit-btn')) return;
+    if (e.target && (e.target.id === 'pause-btn' || e.target.closest?.('#pause-btn') || e.target.id === 'hud-mute-btn' || e.target.closest?.('#hud-mute-btn') || e.target.id === 'pause-mute-btn' || e.target.id === 'resume-btn' || e.target.id === 'quit-btn')) return;
     
     // キーボード操作
     if (e.type === 'keydown') {
+        if (e.repeat) return;
+        const targetTag = e.target && e.target.tagName;
         if (e.code === 'Space') {
+            if (gameState === 'paused') {
+                if (targetTag === 'BUTTON' || targetTag === 'INPUT') return;
+                e.preventDefault();
+                togglePause();
+                return;
+            }
+            if (gameState !== 'playing') {
+                if (targetTag === 'BUTTON' || targetTag === 'INPUT') return;
+                return;
+            }
             e.preventDefault();
             jump();
         } else if (e.code === 'KeyR') {
-            e.preventDefault();
-            startRun();
+            if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
+            if (gameState === 'paused' || gameState === 'dead') {
+                e.preventDefault();
+                startRun();
+            }
         } else if (e.code === 'KeyP' || e.code === 'Escape') {
             if (gameState === 'playing' || gameState === 'paused') {
                 e.preventDefault();
                 togglePause();
             }
+        } else if (e.code === 'KeyM') {
+            if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
+            e.preventDefault();
+            setMuted(!isMuted);
         }
     } else {
         // マウス・タッチ操作
@@ -910,14 +973,41 @@ initGame();
 gameState = 'start';
 hud.style.display = 'none';
 pauseBtn.style.display = 'none';
+if (hudMuteBtn) hudMuteBtn.style.display = 'none';
 
 // ミュート状態の初期UI同期とイベント登録
 const muteToggle = document.getElementById('sound-mute-toggle');
+function syncMuteUI() {
+    if (muteToggle) muteToggle.checked = isMuted;
+    if (hudMuteBtn) {
+        hudMuteBtn.textContent = isMuted ? '🔇' : '🔊';
+        hudMuteBtn.setAttribute('aria-label', isMuted ? '音声を有効化' : '消音切り替え');
+    }
+    if (pauseMuteBtn) {
+        pauseMuteBtn.textContent = isMuted ? '🔇 音声: OFF' : '🔊 音声: ON';
+    }
+}
+function setMuted(muted) {
+    isMuted = Boolean(muted);
+    safeWriteMute(isMuted);
+    syncMuteUI();
+}
+syncMuteUI();
 if (muteToggle) {
-    muteToggle.checked = isMuted;
     muteToggle.addEventListener('change', (e) => {
-        isMuted = e.target.checked;
-        safeWriteMute(isMuted);
+        setMuted(e.target.checked);
+    });
+}
+if (hudMuteBtn) {
+    hudMuteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMuted(!isMuted);
+    });
+}
+if (pauseMuteBtn) {
+    pauseMuteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMuted(!isMuted);
     });
 }
 

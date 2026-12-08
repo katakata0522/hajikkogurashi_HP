@@ -62,6 +62,7 @@ const state = {
   seed: 0,
   originalSeed: 0,
   prng: null,
+  pendingFail: false,
 };
 
 const elements = {
@@ -71,8 +72,10 @@ const elements = {
   startButton: document.getElementById('startButton'),
   retryButton: document.getElementById('retryButton'),
   shareButton: document.getElementById('shareButton'),
+  titleButtonResult: document.getElementById('titleButtonResult'),
   menuButtonTitle: document.getElementById('menuButtonTitle'),
   menuButtonResult: document.getElementById('menuButtonResult'),
+  pauseButton: document.getElementById('pauseButton'),
   bestLesson: document.getElementById('bestLesson'),
   currentStreak: document.getElementById('currentStreak'),
   lessonLabel: document.getElementById('lessonLabel'),
@@ -214,13 +217,18 @@ function loadRecord() {
     if (savedDiff && DIFFICULTY_CONFIG[savedDiff]) {
       state.difficulty = savedDiff;
     }
-    updateDifficultyUi();
   } catch (error) {
     state.bestLesson = 0;
     state.isMuted = false;
     state.username = '名無しの修行者';
     state.difficulty = 'normal';
   }
+
+  updateMuteUi();
+  if (elements.usernameInput && !elements.usernameInput.value) {
+    elements.usernameInput.value = state.username;
+  }
+  updateDifficultyUi();
 
   // URLの果たし状パラメータを最後に適用（ローカル保存値より優先）
   parseChallengeUrl();
@@ -303,8 +311,6 @@ function clearTimers() {
 function setInputEnabled(enabled) {
   elements.dirButtons.forEach((button) => {
     button.disabled = !enabled;
-    button.style.opacity = enabled ? '1.0' : '0.45';
-    button.style.filter = enabled ? 'none' : 'grayscale(0.5)';
   });
 }
 
@@ -437,6 +443,8 @@ function startLesson() {
 }
 
 function startGame() {
+  removePauseOverlay();
+  state.pendingFail = false;
   // お名前の確定とサニタイズ（安全な値でのロード）
   if (elements.usernameInput) {
     state.username = sanitizeUsername(elements.usernameInput.value);
@@ -458,6 +466,19 @@ function startGame() {
   state.lesson = 1;
   state.streak = 0;
   startLesson();
+}
+
+function returnToTitle() {
+  clearTimers();
+  removePauseOverlay();
+  state.pendingFail = false;
+  state.mode = 'title';
+  setInputEnabled(false);
+  updateHud();
+  showScreen('title');
+  if (elements.startButton) {
+    elements.startButton.focus();
+  }
 }
 
 function completeLesson() {
@@ -486,6 +507,7 @@ function getRank(lesson) {
 
 function failLesson() {
   clearTimers();
+  removePauseOverlay();
   state.mode = 'result';
   setInputEnabled(false);
   const reached = state.lesson - 1;
@@ -575,6 +597,7 @@ function handleDirection(direction) {
 
     } else {
       // --- 残機（ライフ）が尽きた場合（ゲームオーバー） ---
+      state.pendingFail = true;
       elements.statusText.textContent = 'そこまで！';
 
       // 最後の警告バイブレーションと、お寺の鐘「ゴーン...」を響かせる
@@ -586,6 +609,7 @@ function handleDirection(direction) {
         pressedButton?.classList.remove('error');
         elements.directionFlash.classList.remove('correct-hint');
         if (state.mode === 'paused') return;
+        state.pendingFail = false;
         failLesson();
       }, 650));
     }
@@ -604,6 +628,8 @@ function handleDirection(direction) {
     completeLesson();
   }
 }
+
+let toastTimer = null;
 
 async function shareResult() {
   const reached = elements.resultLesson.textContent;
@@ -625,13 +651,22 @@ async function shareResult() {
       await navigator.share({ title: '影まね道場', text });
       return;
     }
-    await navigator.clipboard.writeText(text);
-    elements.toast.classList.add('show');
-    window.setTimeout(() => elements.toast.classList.remove('show'), 1400);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      elements.toast.classList.add('show');
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        elements.toast.classList.remove('show');
+        toastTimer = null;
+      }, 1400);
+      return;
+    }
   } catch (error) {
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    if (error && error.name === 'AbortError') return;
   }
+
+  const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 function bindEvents() {
@@ -639,6 +674,15 @@ function bindEvents() {
   elements.retryButton.addEventListener('click', startGame);
   elements.shareButton.addEventListener('click', shareResult);
 
+  if (elements.titleButtonResult) {
+    elements.titleButtonResult.addEventListener('click', returnToTitle);
+  }
+  if (elements.pauseButton) {
+    elements.pauseButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      pauseGame();
+    });
+  }
   if (elements.menuButtonTitle) {
     elements.menuButtonTitle.addEventListener('click', () => {
       window.location.href = '/minigames.html';
@@ -661,6 +705,15 @@ function bindEvents() {
       if (!btn) return;
       const diff = btn.dataset.diff;
       if (DIFFICULTY_CONFIG[diff]) {
+        if (state.isChallengeMode && diff !== state.difficulty) {
+          state.isChallengeMode = false;
+          if (elements.challengeBanner) {
+            elements.challengeBanner.classList.remove('active');
+          }
+          if (elements.startButton) {
+            elements.startButton.textContent = '稽古を始める';
+          }
+        }
         state.difficulty = diff;
         updateDifficultyUi();
         saveRecord();
@@ -700,7 +753,44 @@ function bindEvents() {
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
+    if (event.key === 'Escape') {
+      if (state.mode === 'paused') {
+        event.preventDefault();
+        resumeFromPause();
+        return;
+      }
+      if (state.mode === 'watching' || state.mode === 'input' || state.mode === 'waiting') {
+        event.preventDefault();
+        pauseGame();
+        return;
+      }
+    }
+    if (event.key === 'Tab' && state.mode === 'paused') {
+      const overlay = document.getElementById('dojoPauseOverlay');
+      if (overlay) {
+        const focusables = Array.from(overlay.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])'))
+          .filter((el) => !el.disabled);
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      }
+      return;
+    }
     if (event.key === ' ' || event.key === 'Enter') {
+      if (state.mode === 'paused') {
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+        event.preventDefault();
+        resumeFromPause();
+        return;
+      }
       if (document.activeElement && ['BUTTON', 'INPUT', 'TEXTAREA', 'A'].includes(document.activeElement.tagName)) return;
       if (state.mode === 'result' || !elements.playScreen.classList.contains('active')) {
         event.preventDefault();
@@ -804,9 +894,11 @@ function playHyoshigi() {
     
     // ガベージコレクションを徹底し、メモリリークを100%防止する明示的クリーンアップ
     window.setTimeout(() => {
-      osc1.disconnect();
-      osc2.disconnect();
-      gainNode.disconnect();
+      try {
+        osc1.disconnect();
+        osc2.disconnect();
+        gainNode.disconnect();
+      } catch (_) {}
     }, 200);
   } catch (e) {
     // 非対応環境エラー回避
@@ -837,8 +929,10 @@ function playTaiko() {
     osc.stop(now + 0.45);
     
     window.setTimeout(() => {
-      osc.disconnect();
-      gainNode.disconnect();
+      try {
+        osc.disconnect();
+        gainNode.disconnect();
+      } catch (_) {}
     }, 500);
   } catch (e) {
     // エラー回避
@@ -857,7 +951,7 @@ function playKane() {
     gainNode.gain.setValueAtTime(0.001, now);
     gainNode.gain.linearRampToValueAtTime(0.3, now + 0.01); // 鐘が撞かれた瞬間
     gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
-    gainNode.gain.connect(audioCtx.destination);
+    gainNode.connect(audioCtx.destination);
     
     const oscs = [];
     frequencies.forEach((freq) => {
@@ -871,8 +965,10 @@ function playKane() {
     });
     
     window.setTimeout(() => {
-      oscs.forEach(osc => osc.disconnect());
-      gainNode.disconnect();
+      try {
+        oscs.forEach(osc => osc.disconnect());
+        gainNode.disconnect();
+      } catch (_) {}
     }, 2400);
   } catch (e) {
     // エラー回避
@@ -912,9 +1008,11 @@ function playWoodBreak() {
     osc2.stop(now + 0.15);
     
     window.setTimeout(() => {
-      osc1.disconnect();
-      osc2.disconnect();
-      gainNode.disconnect();
+      try {
+        osc1.disconnect();
+        osc2.disconnect();
+        gainNode.disconnect();
+      } catch (_) {}
     }, 250);
   } catch (e) {}
 }
@@ -925,13 +1023,15 @@ function getJapaneseDateString() {
   const reiwaYear = now.getFullYear() - 2018; // 2018年引きで令和に変換
   const kanjiNumbers = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十', '二十一', '二十二', '二十三', '二十四', '二十五', '二十六', '二十七', '二十八', '二十九', '三十', '三十一'];
   
+  const monthStr = kanjiNumbers[now.getMonth() + 1];
+  const dayStr = kanjiNumbers[now.getDate()];
+  if (reiwaYear < 1) {
+    return `${now.getFullYear()}年 ${monthStr}月 ${dayStr}日`;
+  }
   let yearStr;
   if (reiwaYear === 1) yearStr = '元';
   else if (reiwaYear <= 31) yearStr = kanjiNumbers[reiwaYear];
   else yearStr = String(reiwaYear);
-  
-  const monthStr = kanjiNumbers[now.getMonth() + 1];
-  const dayStr = kanjiNumbers[now.getDate()];
   
   return `令和${yearStr}年 ${monthStr}月 ${dayStr}日`;
 }
@@ -939,42 +1039,55 @@ function getJapaneseDateString() {
 // ==========================================
 // ⏸ 一時停止（ポーズ）処理システム
 // ==========================================
+let lastFocusedBeforePause = null;
+
 function showPauseOverlay() {
   let overlay = document.getElementById('dojoPauseOverlay');
   if (!overlay) {
+    lastFocusedBeforePause = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     overlay = document.createElement('div');
     overlay.id = 'dojoPauseOverlay';
-    overlay.style.position = 'absolute';
-    overlay.style.top = '0';
-    overlay.style.left = '0';
-    overlay.style.width = '100%';
-    overlay.style.height = '100%';
-    overlay.style.backgroundColor = 'rgba(8, 9, 12, 0.9)';
-    overlay.style.display = 'flex';
-    overlay.style.flexDirection = 'column';
-    overlay.style.justifyContent = 'center';
-    overlay.style.alignItems = 'center';
-    overlay.style.zIndex = '999';
-    overlay.style.color = '#fff';
-    overlay.style.cursor = 'pointer';
+    overlay.className = 'dojo-pause-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'dojoPauseTitle');
     overlay.innerHTML = `
-      <h2 style="font-family: 'Kaisei Decol', serif; font-size: 2.2em; color: #eb5e28; margin-bottom: 12px; letter-spacing: 0.1em; text-align: center;">修行一時停止</h2>
-      <p style="font-size: 0.9em; color: #a0aec0; letter-spacing: 0.05em; text-align: center;">画面に触れて修行を再開</p>
+      <div class="dojo-pause-dialog">
+        <h2 class="dojo-pause-title" id="dojoPauseTitle">修行一時停止</h2>
+        <p class="dojo-pause-desc">再開すると現在の稽古を師範のお手本からやり直します。</p>
+        <div class="dojo-pause-actions">
+          <button type="button" class="primary-button" id="dojoResumeBtn">稽古を再開</button>
+          <button type="button" class="secondary-button" id="dojoTitleBtn">タイトルへ戻る</button>
+        </div>
+      </div>
     `;
-    overlay.addEventListener('click', resumeFromPause);
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) {
+        resumeFromPause();
+      }
+    });
+    const resumeBtn = overlay.querySelector('#dojoResumeBtn');
+    const titleBtn = overlay.querySelector('#dojoTitleBtn');
+    resumeBtn?.addEventListener('click', resumeFromPause);
+    titleBtn?.addEventListener('click', returnToTitle);
     elements.playScreen.appendChild(overlay);
+    resumeBtn?.focus();
   }
 }
 
-function removePauseOverlay() {
+function removePauseOverlay(restoreFocus = false) {
   const overlay = document.getElementById('dojoPauseOverlay');
   if (overlay) {
     overlay.remove();
   }
+  if (restoreFocus && lastFocusedBeforePause && document.contains(lastFocusedBeforePause)) {
+    lastFocusedBeforePause.focus();
+  }
+  lastFocusedBeforePause = null;
 }
 
 function pauseGame() {
-  if (state.mode === 'watching' || state.mode === 'input') {
+  if (state.mode === 'watching' || state.mode === 'input' || state.mode === 'waiting') {
     clearTimers();
     state.mode = 'paused';
     setInputEnabled(false);
@@ -985,7 +1098,12 @@ function pauseGame() {
 
 function resumeFromPause() {
   if (state.mode === 'paused') {
-    removePauseOverlay();
+    removePauseOverlay(true);
+    if (state.pendingFail || state.lives <= 0) {
+      state.pendingFail = false;
+      failLesson();
+      return;
+    }
     // 師範のお手本からやり直す
     startLesson();
   }

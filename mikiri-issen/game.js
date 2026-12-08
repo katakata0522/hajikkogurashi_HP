@@ -81,6 +81,8 @@
         countAnimId: null,
         resetConfirmTimer: null,
         quickRestartConfirmTimer: null,
+        pausedWaitRemainingMs: null,
+        lastFocusedElement: null,
         signalAt: 0,
         roundStartedAt: 0,
         waitMs: 0,
@@ -232,6 +234,7 @@
           window.clearTimeout(game.quickRestartConfirmTimer);
           game.quickRestartConfirmTimer = null;
         }
+        game.pausedWaitRemainingMs = null;
         if (elements.quickRestartButton && elements.quickRestartButton.dataset.defaultText) {
           elements.quickRestartButton.textContent = elements.quickRestartButton.dataset.defaultText;
         }
@@ -250,6 +253,7 @@
         game.restartTimer = null;
         game.focusTimer = null;
         game.countAnimId = null;
+        game.pausedWaitRemainingMs = null;
         resetConfirmButtons();
       }
 
@@ -286,10 +290,12 @@
             osc.type = 'sine';
             osc.frequency.setValueAtTime(650, now);
             osc.frequency.exponentialRampToValueAtTime(1100, now + 0.025);
-            gain.gain.setValueAtTime(0.1, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.1, now + 0.005);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
             osc.connect(gain);
             gain.connect(context.destination);
+            osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
             osc.start(now);
             osc.stop(now + 0.04);
             return;
@@ -308,6 +314,7 @@
               gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + 0.38);
               osc.connect(gain);
               gain.connect(context.destination);
+              osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
               osc.start(noteTime);
               osc.stop(noteTime + 0.4);
             });
@@ -327,6 +334,7 @@
               gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + 0.48);
               osc.connect(gain);
               gain.connect(context.destination);
+              osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
               osc.start(noteTime);
               osc.stop(noteTime + 0.5);
             });
@@ -339,10 +347,12 @@
             osc.type = 'sine';
             osc.frequency.setValueAtTime(150, now);
             osc.frequency.exponentialRampToValueAtTime(38, now + 0.45);
-            gain.gain.setValueAtTime(0.32, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.32, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
             osc.connect(gain);
             gain.connect(context.destination);
+            osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
             osc.start(now);
             osc.stop(now + 0.51);
             return;
@@ -564,12 +574,15 @@
         elements.arena.classList.add('is-failed', 'is-resolved');
         elements.impactText.textContent = reason === 'hidden' ? '中断' : 'お手付き';
         elements.stateLabel.textContent = reason === 'hidden' ? '中断' : '早すぎ';
-        elements.instructionText.textContent = 'まだ「！」は出ていません。';
+        elements.instructionText.textContent = reason === 'hidden'
+          ? '画面を離れたため中断しました。'
+          : 'まだ「！」は出ていません。';
         playTone('fail');
 
         game.lastResult = {
           win: false,
           early: true,
+          interrupted: reason === 'hidden',
           reactionMs: null,
           enemyName: enemy.name,
           enemyTitle: enemy.title,
@@ -596,6 +609,9 @@
       }
 
       function getRankInfo(result) {
+        if (result.interrupted) {
+          return { rank: '⏸️ 勝負中断', comment: '画面を離れたため中断しました。気を取り直して再戦しよう。' };
+        }
         if (result.early) {
           return { rank: '⚠️ お手つきフライング', comment: '静寂の中に機あり…「！」をじっと待つべし。' };
         }
@@ -608,7 +624,7 @@
           if (streak === 1) return { rank: '🗡️ 一刀流の使手', comment: '1人撃破で無念の無言…次こそ連勝を伸ばせ！' };
           if (streak === 2) return { rank: '⚔️ 道場主級の剣豪', comment: '2人撃破！猛者たちの壁は厚いが再戦あるのみ！' };
           if (streak === 3) return { rank: '🥷 影を斬る風刃', comment: '3人撃破！疾風の如き忍びを制した腕前！' };
-          if (streak === 4) return { rank: '🛡️ 鉄壁の破砕者', comment: '4人撃破！巨漢の鉄壁を打ち破った猛者！' };
+          if (streak === 4) return { rank: '🛡️ 静寂の見切り手', comment: '4人撃破！無口な達人の間合いを制した猛者！' };
           if (streak === 5) return { rank: '🎖️ 免許皆伝の師範代', comment: '5人撃破！極みの領域まであと一歩だった…！' };
           return { rank: '👹 鬼神に挑みし猛者', comment: '6人破るも鬼に散る…だがその剣閃は本物だ！' };
         }
@@ -616,7 +632,7 @@
         if (streak === 1) return { rank: '🗡️ 【1人抜き】一刀流の使手', comment: '一人目を討ち取ったり！まだ序の口に過ぎぬ！' };
         if (streak === 2) return { rank: '⚔️ 【2人抜き】道場主級の剣豪', comment: '二人目を破ったり！道場の猛者を制した！' };
         if (streak === 3) return { rank: '🥷 【3人抜き】影を斬る風刃', comment: '三人目を破ったり！忍びの疾風を斬り伏せた！' };
-        if (streak === 4) return { rank: '🛡️ 【4人抜き】鉄壁の破砕者', comment: '四人目を破ったり！巨漢の鉄壁を打ち破った！' };
+        if (streak === 4) return { rank: '🛡️ 【4人抜き】静寂の見切り手', comment: '四人目を破ったり！無口な達人の極意を見切った！' };
         if (streak === 5) return { rank: '🎖️ 【5人抜き】免許皆伝の師範代', comment: '五人目を破ったり！もはや師範代クラスの領域！' };
         if (streak === 6) return { rank: '👹 【6人抜き】鬼神殺しの英雄', comment: '六人全斬り！ついに刹那の鬼を討ち取った！' };
         return { rank: '👑 【全関門踏破】天下無双の剣聖', comment: '全隠しボス完全踏破！歴史に名を刻む伝説の剣聖！' };
@@ -644,7 +660,7 @@
 
         if (result.early) {
           if (elements.reactionHelp) elements.reactionHelp.style.display = 'none';
-          if (elements.resultTime) elements.resultTime.innerHTML = '合図前<small></small>';
+          if (elements.resultTime) elements.resultTime.innerHTML = `${result.interrupted ? '中断' : '合図前'}<small></small>`;
         } else {
           if (elements.reactionHelp) elements.reactionHelp.style.display = 'block';
           if (elements.resultTime) {
@@ -686,9 +702,13 @@
 
         if (elements.differenceLabel) {
           if (result.diffMs === null) {
-            elements.differenceLabel.textContent = result.early ? 'もう一回いける' : '合図前に動いた';
-          } else if (result.diffMs >= 0) {
+            elements.differenceLabel.textContent = result.interrupted
+              ? '同じ相手と再戦できます'
+              : (result.early ? 'もう一回いける' : '合図前に動いた');
+          } else if (result.diffMs > 0) {
             elements.differenceLabel.textContent = `敵より ${formatReactionDiff(result.diffMs)} 早い`;
+          } else if (result.diffMs === 0) {
+            elements.differenceLabel.textContent = '敵と同速で競り勝った';
           } else {
             elements.differenceLabel.textContent = `あと ${formatReactionDiff(Math.abs(result.diffMs))} 足りない`;
           }
@@ -726,6 +746,7 @@
           playTone('defeat_gong');
         }
 
+        if (elements.topleftFoulBadge) elements.topleftFoulBadge.style.display = 'none';
         if (elements.quickRestartButton) elements.quickRestartButton.style.display = 'none';
         showScreen('result');
       }
@@ -751,25 +772,39 @@
         const url = 'https://hajikkoroom.xsrv.jp/mikiri-issen/';
         const score = result.reactionMs !== null ? `反応値${formatReaction(result.reactionMs)}` : 'MISS';
         const diff = result.diffMs === null
-          ? '合図前に動いた'
-          : result.diffMs >= 0
+          ? (result.interrupted ? '中断' : '合図前に動いた')
+          : result.diffMs > 0
             ? `敵より${formatReactionDiff(result.diffMs)}早い`
-            : `あと${formatReactionDiff(Math.abs(result.diffMs))}`;
+            : result.diffMs === 0
+              ? '同速勝利'
+              : `あと${formatReactionDiff(Math.abs(result.diffMs))}`;
         const text = result.win
           ? `みきり一閃で${result.enemyName}に勝利！ ${score}（${diff}）/ 現在${result.streak}人抜き / 最高${game.record.maxStreak}人抜き ${url} #かたかたミニゲーム`
           : `みきり一閃で${result.enemyName}に敗北… ${score}（${diff}）/ 最高${game.record.maxStreak}人抜き ${url} #かたかたミニゲーム`;
 
-        try {
-          if (navigator.share) {
+        if (navigator.share) {
+          try {
             await navigator.share({ title: 'みきり一閃', text, url });
             return;
+          } catch (error) {
+            if (error && error.name === 'AbortError') {
+              showToast('共有をキャンセルしました');
+              return;
+            }
+            console.warn('Web Share APIでの共有に失敗したためコピーにフォールバックします。', error);
           }
-          await navigator.clipboard.writeText(text);
-          showToast('結果をコピーしました');
-        } catch (error) {
-          console.warn('共有に失敗しました。', error);
-          showToast('共有をキャンセルしました');
         }
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast('結果をコピーしました');
+            return;
+          }
+        } catch (error) {
+          console.warn('クリップボードへのコピーに失敗しました。', error);
+        }
+        showToast('コピーに失敗しました');
       }
 
       function showToast(message) {
@@ -784,6 +819,7 @@
       function backToTitle() {
         clearTimers();
         game.state = 'title';
+        if (elements.topleftFoulBadge) elements.topleftFoulBadge.style.display = 'none';
         if (elements.quickRestartButton) elements.quickRestartButton.style.display = 'none';
         resetArenaClasses();
         updateRecordView();
@@ -840,9 +876,21 @@
 
       function toggleHowto() {
         if (!elements.howtoPanel) return;
+        const shell = document.querySelector('.shell');
         const isOpen = elements.howtoPanel.classList.toggle('is-open');
         if (elements.howtoButton) elements.howtoButton.setAttribute('aria-expanded', String(isOpen));
         elements.howtoPanel.setAttribute('aria-hidden', String(!isOpen));
+        if (shell) shell.inert = isOpen;
+
+        if (isOpen) {
+          game.lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          const closeBtn = document.getElementById('closeHowtoButton');
+          if (closeBtn) closeBtn.focus({ preventScroll: true });
+        } else if (game.lastFocusedElement && typeof game.lastFocusedElement.focus === 'function') {
+          const toFocus = game.lastFocusedElement;
+          game.lastFocusedElement = null;
+          toFocus.focus({ preventScroll: true });
+        }
       }
 
       function safeCall(handler) {
@@ -858,7 +906,7 @@
         }
       }
 
-      function bindButton(element, handler) {
+      function bindButton(element, handler, { immediate = false } = {}) {
         if (!element) return;
         let lastTrigger = 0;
         const trigger = (event) => {
@@ -871,24 +919,26 @@
           safeCall(handler);
         };
 
+        if (immediate) {
+          element.addEventListener('pointerdown', (event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            event.preventDefault();
+            trigger(event);
+          });
+        }
         element.addEventListener('click', trigger);
-        element.addEventListener('pointerdown', (e) => {
-          if (e.isPrimary && e.button === 0) {
-            trigger(e);
-          }
-        });
       }
 
-      bindButton(elements.startButton, startRun);
-      bindButton(elements.retryButton, startNextRound);
-      if (elements.restartButton) bindButton(elements.restartButton, startRun);
+      bindButton(elements.startButton, startRun, { immediate: true });
+      bindButton(elements.retryButton, startNextRound, { immediate: true });
+      if (elements.restartButton) bindButton(elements.restartButton, startRun, { immediate: true });
       bindButton(elements.backTitleButton, backToTitle);
       bindButton(elements.shareButton, shareResult);
       bindButton(elements.resetRecordButton, resetRecord);
-      bindButton(elements.soundButton, toggleSound);
-      bindButton(elements.howtoButton, toggleHowto);
+      bindButton(elements.soundButton, toggleSound, { immediate: true });
+      bindButton(elements.howtoButton, toggleHowto, { immediate: true });
       const closeHowtoBtn = document.getElementById('closeHowtoButton');
-      if (closeHowtoBtn) bindButton(closeHowtoBtn, toggleHowto);
+      if (closeHowtoBtn) bindButton(closeHowtoBtn, toggleHowto, { immediate: true });
       if (elements.quickRestartButton) {
         bindButton(elements.quickRestartButton, () => {
           const btn = elements.quickRestartButton;
@@ -896,9 +946,26 @@
             if (!btn.dataset.defaultText) btn.dataset.defaultText = btn.textContent;
             btn.textContent = 'もう一度で最初へ';
             showToast('もう一度押すと一人目からやり直します');
+            if (game.state === 'waiting' && game.waitTimer) {
+              window.clearTimeout(game.waitTimer);
+              game.waitTimer = null;
+              const elapsed = performance.now() - game.roundStartedAt;
+              game.pausedWaitRemainingMs = Math.max(500, game.waitMs - elapsed);
+              if (elements.instructionText) {
+                elements.instructionText.textContent = 'やり直し確認中…（3秒後に勝負再開）';
+              }
+            }
             game.quickRestartConfirmTimer = window.setTimeout(() => {
               game.quickRestartConfirmTimer = null;
               if (btn.dataset.defaultText) btn.textContent = btn.dataset.defaultText;
+              if (game.state === 'waiting' && game.pausedWaitRemainingMs !== null) {
+                const remaining = game.pausedWaitRemainingMs;
+                game.pausedWaitRemainingMs = null;
+                game.roundStartedAt = performance.now();
+                game.waitMs = remaining;
+                setWaitingText();
+                game.waitTimer = window.setTimeout(showSignal, remaining);
+              }
             }, 3000);
             return;
           }
@@ -914,7 +981,6 @@
       window.addEventListener('pointerdown', (event) => {
         triggerTouchRipple(event.clientX, event.clientY);
         if (elements.howtoPanel && elements.howtoPanel.classList.contains('is-open')) return;
-        if (game.state !== 'waiting' && game.state !== 'signal') return;
         if (
           event.target.tagName === 'BUTTON' ||
           event.target.closest('button') ||
@@ -927,6 +993,14 @@
         ) {
           return;
         }
+        if (game.state === 'title') {
+          if (event.isPrimary && event.button === 0) {
+            event.preventDefault();
+            safeCall(startRun);
+          }
+          return;
+        }
+        if (game.state !== 'waiting' && game.state !== 'signal') return;
         event.preventDefault();
         handleAction();
       }, { passive: false });
@@ -935,7 +1009,28 @@
       window.addEventListener('keydown', (event) => {
         if (elements.howtoPanel && elements.howtoPanel.classList.contains('is-open')) {
           if (event.key === 'Escape') {
+            event.preventDefault();
             safeCall(toggleHowto);
+            return;
+          }
+          if (event.key === 'Tab') {
+            const focusables = Array.from(
+              elements.howtoPanel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+            ).filter((el) => !el.disabled && el.offsetParent !== null);
+            if (focusables.length > 0) {
+              const first = focusables[0];
+              const last = focusables[focusables.length - 1];
+              const current = document.activeElement;
+              if (event.shiftKey) {
+                if (current === first || !elements.howtoPanel.contains(current)) {
+                  event.preventDefault();
+                  last.focus();
+                }
+              } else if (current === last || !elements.howtoPanel.contains(current)) {
+                event.preventDefault();
+                first.focus();
+              }
+            }
           }
           return;
         }

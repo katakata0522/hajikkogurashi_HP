@@ -1019,11 +1019,13 @@
     .result-card {
       width: min(720px, 100%);
       height: auto;
-      max-height: calc(100% - 18px);
-      overflow: hidden;
+      max-height: calc(100% - 16px);
+      overflow-y: auto;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: safe center;
       border: 3px solid rgba(255, 211, 106, 0.24);
       border-radius: 28px;
       padding: clamp(16px, 2.4vw, 26px);
@@ -1056,13 +1058,13 @@
     }
 
     .result-card.is-early .result-actions {
-      margin-top: 30px;
-      display: grid;
-      grid-template-columns: minmax(0, 360px);
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
       justify-content: center;
     }
 
-    .result-card.is-early .result-actions .sub-button {
+    .result-card.is-early .result-actions #shareButton {
       display: none;
     }
 
@@ -1341,7 +1343,7 @@
       .nameplate { font-size: 0.68rem; min-width: 118px; bottom: -34px; }
       .signal-mark { top: 43%; }
       .result-screen { padding: 20px 10px 10px; }
-      .result-card { padding: 14px 12px; max-height: 90vh; overflow-y: auto; justify-content: center; }
+      .result-card { padding: 14px 12px; max-height: 90vh; overflow-y: auto; justify-content: safe center; }
       .judge { font-size: clamp(2.2rem, 10vw, 3.4rem); }
       .time-result { margin-top: 6px; font-size: clamp(2.4rem, 12vw, 3.8rem); }
       .result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
@@ -1363,10 +1365,11 @@
     }
 
     @media (max-height: 620px) {
-      .sound-button,
       .footer-note { display: none; }
       .shell { border-radius: 20px; }
+      .title-screen { overflow-y: auto; align-items: safe center; }
       .title-content { transform: scale(0.88); }
+      .result-card { justify-content: flex-start; padding: 12px 14px; max-height: calc(100% - 10px); }
       .duel-scene { height: 38%; bottom: 15%; }
       .ground { bottom: 15%; }
       .fighter-wrap { scale: 0.72; }

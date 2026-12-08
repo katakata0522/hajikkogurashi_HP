@@ -12,7 +12,7 @@ const CONFIG = {
     RULE_LABELS: { color: '色', shape: '形', size: '大きさ', number: '数字' }
 };
 
-const STATE = { START: 0, PLAYING: 1, GAMEOVER: 2 };
+const STATE = { START: 0, PLAYING: 1, GAMEOVER: 2, PAUSED: 3 };
 
 // Best score state with in-memory fallback for restricted/private storage environments
 let memoryBestScore = null;
@@ -105,6 +105,14 @@ class AudioManager {
             gain.connect(this.masterGain);
             osc.type = type;
             osc.frequency.setValueAtTime(freq, this.audioCtx.currentTime);
+            osc.onended = () => {
+                try {
+                    osc.disconnect();
+                    gain.disconnect();
+                } catch (_) {
+                    // Ignore disconnect errors after context teardown.
+                }
+            };
             return { osc, gain };
         } catch (e) {
             return null;
@@ -118,10 +126,11 @@ class AudioManager {
         if (!audioNode) return;
         const { osc, gain } = audioNode;
         osc.frequency.linearRampToValueAtTime(100, now + 0.3);
-        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.2, now + 0.008);
         gain.gain.linearRampToValueAtTime(0.001, now + 0.3);
         osc.start(now);
-        osc.stop(now + 0.3);
+        osc.stop(now + 0.31);
     }
 
     playSiren() {
@@ -134,10 +143,11 @@ class AudioManager {
         osc.frequency.setValueAtTime(800, now + 0.2);
         osc.frequency.setValueAtTime(600, now + 0.4);
         osc.frequency.setValueAtTime(800, now + 0.6);
-        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.15, now + 0.01);
         gain.gain.linearRampToValueAtTime(0.001, now + 1.0);
         osc.start(now);
-        osc.stop(now + 1.0);
+        osc.stop(now + 1.01);
     }
 
     playSlam() {
@@ -147,10 +157,11 @@ class AudioManager {
         if (!audioNode) return;
         const { osc, gain } = audioNode;
         osc.frequency.exponentialRampToValueAtTime(10, now + 0.15);
-        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.3, now + 0.005);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
         osc.start(now);
-        osc.stop(now + 0.15);
+        osc.stop(now + 0.16);
     }
 }
 
@@ -177,7 +188,30 @@ class UIManager {
         
         this.bestScoreValueEl = document.getElementById('best-score-value');
         this.newRecordBadge = document.getElementById('new-record-badge');
+        this.pauseOverlay = document.getElementById('pause-overlay');
         this.ruleChangeTimer = null;
+    }
+
+    showPause(show) {
+        if (!this.pauseOverlay) return;
+        this.pauseOverlay.classList.toggle('hidden', !show);
+        if (this.bgEffect) this.bgEffect.classList.toggle('moving', !show);
+        if (show) {
+            const resumeBtn = document.getElementById('resume-btn');
+            if (resumeBtn) resumeBtn.focus({ preventScroll: true });
+        }
+    }
+
+    showStartScreen() {
+        this.hideRuleAlert();
+        if (this.pauseOverlay) this.pauseOverlay.classList.add('hidden');
+        if (this.bgEffect) this.bgEffect.classList.remove('moving');
+        if (this.scoreHud) this.scoreHud.classList.add('hidden');
+        if (this.ruleDisplay) this.ruleDisplay.classList.add('hidden');
+        if (this.touchLeft) this.touchLeft.classList.add('hidden');
+        if (this.touchRight) this.touchRight.classList.add('hidden');
+        if (this.resultScreen) this.resultScreen.classList.remove('active');
+        if (this.startScreen) this.startScreen.classList.add('active');
     }
 
     startGameUI() {
@@ -185,6 +219,7 @@ class UIManager {
             clearTimeout(this.ruleChangeTimer);
             this.ruleChangeTimer = null;
         }
+        if (this.pauseOverlay) this.pauseOverlay.classList.add('hidden');
         if (this.startScreen) this.startScreen.classList.remove('active');
         if (this.resultScreen) this.resultScreen.classList.remove('active');
         if (this.scoreHud) this.scoreHud.classList.remove('hidden');
@@ -223,6 +258,7 @@ class UIManager {
     }
 
     showGameOver(score, bestScore, isNewRecord) {
+        this.hideRuleAlert();
         if (this.bgEffect) this.bgEffect.classList.remove('moving');
         if (this.scoreHud) this.scoreHud.classList.add('hidden');
         if (this.ruleDisplay) this.ruleDisplay.classList.add('hidden');
@@ -467,7 +503,7 @@ class GameController {
         if (this.canvas) {
             this.initCanvas();
             this.bindEvents();
-            this.drawBoxes();
+            this.draw();
         }
 
         document.addEventListener('visibilitychange', () => {
@@ -477,6 +513,18 @@ class GameController {
         const muteToggle = document.getElementById('sound-mute-toggle');
         if (muteToggle) {
             muteToggle.checked = this.audio.isMuted;
+        }
+        this.syncMuteUI();
+    }
+
+    syncMuteUI() {
+        const muteToggle = document.getElementById('sound-mute-toggle');
+        if (muteToggle) muteToggle.checked = this.audio.isMuted;
+        const hudSoundBtn = document.getElementById('hud-sound-btn');
+        if (hudSoundBtn) {
+            hudSoundBtn.textContent = this.audio.isMuted ? '🔇' : '🔊';
+            hudSoundBtn.classList.toggle('is-muted', this.audio.isMuted);
+            hudSoundBtn.setAttribute('aria-pressed', String(this.audio.isMuted));
         }
     }
 
@@ -489,24 +537,48 @@ class GameController {
         if (!this.container || !this.canvas || !this.ctx) return;
         const width = this.container.clientWidth;
         const height = this.container.clientHeight;
+        if (width <= 0 || height <= 0) return;
 
         this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         this.canvas.width = CONFIG.LOGICAL_WIDTH * this.dpr;
         this.canvas.height = CONFIG.LOGICAL_HEIGHT * this.dpr;
 
-        const styles = {
-            width: width + 'px',
-            height: height + 'px',
-            position: 'absolute',
-            left: '0',
-            top: '0',
-            transform: 'none'
-        };
+        const targetAspect = CONFIG.LOGICAL_WIDTH / CONFIG.LOGICAL_HEIGHT;
+        const containerAspect = width / height;
+        let cssWidth = width;
+        let cssHeight = height;
+        if (containerAspect > targetAspect) {
+            cssHeight = height;
+            cssWidth = height * targetAspect;
+        } else {
+            cssWidth = width;
+            cssHeight = width / targetAspect;
+        }
 
-        Object.assign(this.canvas.style, styles);
+        Object.assign(this.canvas.style, {
+            width: cssWidth + 'px',
+            height: cssHeight + 'px',
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            transform: 'translate(-50%, -50%)'
+        });
+
         const uiLayer = document.getElementById('ui-layer');
-        if (uiLayer) Object.assign(uiLayer.style, styles);
+        if (uiLayer) {
+            Object.assign(uiLayer.style, {
+                width: width + 'px',
+                height: height + 'px',
+                position: 'absolute',
+                left: '0',
+                top: '0',
+                transform: 'none'
+            });
+        }
+        if (this.state !== STATE.PLAYING) {
+            this.draw();
+        }
     }
 
     bindEvents() {
@@ -520,9 +592,20 @@ class GameController {
 
         window.addEventListener('keydown', (e) => {
             if (e.repeat) return;
+            const targetTag = e.target && e.target.tagName;
+            if (targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT') return;
+            if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+                if (this.state === STATE.PLAYING || this.state === STATE.PAUSED) {
+                    e.preventDefault();
+                    this.togglePause();
+                }
+                return;
+            }
             if (e.key === 'r' || e.key === 'R') {
-                e.preventDefault();
-                this.startGame();
+                if (this.state === STATE.GAMEOVER) {
+                    e.preventDefault();
+                    this.startGame();
+                }
                 return;
             }
             if (this.state === STATE.PLAYING) {
@@ -548,6 +631,7 @@ class GameController {
 
         const handleTouchStart = (e) => {
             if (this.state !== STATE.PLAYING) return;
+            if (!e.touches || !e.touches[0]) return;
             const touch = e.touches[0];
             startX = touch.clientX;
             startY = touch.clientY;
@@ -556,6 +640,7 @@ class GameController {
 
         const handleTouchMove = (e) => {
             if (!touchActive || this.state !== STATE.PLAYING) return;
+            if (!e.touches || !e.touches[0]) return;
             const touch = e.touches[0];
             const diffX = touch.clientX - startX;
             const diffY = touch.clientY - startY;
@@ -576,6 +661,10 @@ class GameController {
             touchActive = false;
         };
 
+        const handleTouchCancel = () => {
+            touchActive = false;
+        };
+
         if (this.ui.touchLeft && this.ui.touchRight) {
             this.ui.touchLeft.addEventListener('touchstart', handleTouchStart, { passive: true });
             this.ui.touchRight.addEventListener('touchstart', handleTouchStart, { passive: true });
@@ -586,8 +675,21 @@ class GameController {
             this.ui.touchLeft.addEventListener('touchend', (e) => handleTouchEnd(e, -1), { passive: false });
             this.ui.touchRight.addEventListener('touchend', (e) => handleTouchEnd(e, 1), { passive: false });
 
+            this.ui.touchLeft.addEventListener('touchcancel', handleTouchCancel, { passive: true });
+            this.ui.touchRight.addEventListener('touchcancel', handleTouchCancel, { passive: true });
+
             this.ui.touchLeft.addEventListener('mousedown', (e) => handleInput(-1, e));
             this.ui.touchRight.addEventListener('mousedown', (e) => handleInput(1, e));
+
+            const handleZoneKey = (dir) => (e) => {
+                if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.processInput(dir);
+                }
+            };
+            this.ui.touchLeft.addEventListener('keydown', handleZoneKey(-1));
+            this.ui.touchRight.addEventListener('keydown', handleZoneKey(1));
         }
 
         if (this.canvas) {
@@ -600,6 +702,10 @@ class GameController {
         const menuBtn = document.getElementById('menu-btn');
         const menuBtnTitle = document.getElementById('menu-btn-title');
         const muteToggle = document.getElementById('sound-mute-toggle');
+        const hudSoundBtn = document.getElementById('hud-sound-btn');
+        const hudPauseBtn = document.getElementById('hud-pause-btn');
+        const resumeBtn = document.getElementById('resume-btn');
+        const pauseTitleBtn = document.getElementById('pause-title-btn');
 
         const startWrapper = (e) => {
             e.stopPropagation();
@@ -609,16 +715,13 @@ class GameController {
 
         if (startBtn) {
             startBtn.addEventListener('click', startWrapper);
-            startBtn.addEventListener('touchstart', startWrapper, { passive: false });
         }
         if (retryBtn) {
             retryBtn.addEventListener('click', startWrapper);
-            retryBtn.addEventListener('touchstart', startWrapper, { passive: false });
         }
 
         if (shareBtn) {
             shareBtn.addEventListener('click', (e) => this.shareResult(e));
-            shareBtn.addEventListener('touchstart', (e) => this.shareResult(e), { passive: false });
         }
 
         const goMenu = (e) => {
@@ -627,19 +730,73 @@ class GameController {
         };
         if (menuBtn) {
             menuBtn.addEventListener('click', goMenu);
-            menuBtn.addEventListener('touchstart', goMenu, { passive: false });
         }
 
         if (menuBtnTitle) {
             menuBtnTitle.addEventListener('click', goMenu);
-            menuBtnTitle.addEventListener('touchstart', goMenu, { passive: false });
         }
 
         if (muteToggle) {
             muteToggle.addEventListener('change', (e) => {
                 this.audio.setMute(e.target.checked);
+                this.syncMuteUI();
             });
         }
+
+        if (hudSoundBtn) {
+            hudSoundBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.audio.setMute(!this.audio.isMuted);
+                this.syncMuteUI();
+            });
+        }
+
+        if (hudPauseBtn) {
+            hudPauseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.togglePause();
+            });
+        }
+
+        if (resumeBtn) {
+            resumeBtn.addEventListener('click', () => this.togglePause(false));
+        }
+
+        if (pauseTitleBtn) {
+            pauseTitleBtn.addEventListener('click', () => this.returnToTitle());
+        }
+    }
+
+    togglePause(forceState) {
+        if (this.state !== STATE.PLAYING && this.state !== STATE.PAUSED) return;
+        const shouldPause = typeof forceState === 'boolean' ? forceState : (this.state === STATE.PLAYING);
+        if (shouldPause) {
+            this.state = STATE.PAUSED;
+            if (this.animationId) {
+                cancelAnimationFrame(this.animationId);
+                this.animationId = null;
+            }
+            this.ui.showPause(true);
+        } else {
+            this.state = STATE.PLAYING;
+            this.ui.showPause(false);
+            this.lastTime = 0;
+            if (this.animationId) cancelAnimationFrame(this.animationId);
+            this.animationId = requestAnimationFrame((t) => this.loop(t));
+        }
+    }
+
+    returnToTitle() {
+        if (this.animationId) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+        }
+        this.state = STATE.START;
+        this.items = [];
+        this.floatingTexts = [];
+        this.particles.clear();
+        this.ui.showStartScreen();
+        this.draw();
     }
 
     handleCanvasPointer(e) {
@@ -784,7 +941,7 @@ class GameController {
                 this.flashTimer = null;
             }, 100);
         }
-        this.screenShake = 15;
+        this.screenShake = 0;
 
         let bestScore = readBestScore();
         let isNewRecord = false;
@@ -813,6 +970,11 @@ class GameController {
             if (this.freezeTimer <= 0) {
                 this.freezeTimer = 0;
                 this.ui.hideRuleAlert();
+            }
+            this.particles.update(dt);
+            for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+                this.floatingTexts[i].update(dt);
+                if (this.floatingTexts[i].life <= 0) this.floatingTexts.splice(i, 1);
             }
             return;
         }
@@ -1018,6 +1180,7 @@ class GameController {
                 return;
             }
         } catch (error) {
+            if (error && error.name === 'AbortError') return;
             console.warn('共有処理をフォールバックします。', error);
         }
 

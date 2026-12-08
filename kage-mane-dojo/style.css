@@ -179,7 +179,12 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
+}
+
+.title-screen.active,
+.result-screen.active {
+  overflow-y: auto;
 }
 
 /* ==========================================
@@ -188,7 +193,7 @@ button {
 .title-screen {
   position: relative;
   text-align: center;
-  overflow: hidden;
+  overflow-x: hidden;
   width: 100%;
 }
 
@@ -371,6 +376,12 @@ h1 {
   box-shadow: 0 4px 12px rgba(179, 143, 54, 0.15);
 }
 
+#menuButtonTitle {
+  margin-top: 10px;
+  min-width: 200px;
+  width: min(240px, 100%);
+}
+
 .howto {
   display: flex;
   justify-content: center;
@@ -449,6 +460,34 @@ h1 {
   color: var(--gold-bright);
   font-weight: 500;
   margin-left: 4px;
+}
+
+.dojo-pause-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 28px;
+  padding: 2px 8px;
+  background: rgba(15, 14, 12, 0.85);
+  border: 1px solid rgba(179, 143, 54, 0.45);
+  border-radius: 4px;
+  color: var(--gold-bright);
+  font-size: 0.82rem;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 150ms ease;
+}
+
+.dojo-pause-btn:hover {
+  border-color: var(--gold-bright);
+  background: rgba(26, 25, 22, 0.95);
+}
+
+.dojo-pause-btn:active {
+  transform: scale(0.94);
 }
 
 /* ==========================================
@@ -597,7 +636,8 @@ h1 {
 .character.move-up { transform: translateY(-24px) scaleY(1.08); }
 .character.move-right { transform: translateX(24px) scaleX(1.08); }
 .character.move-down { transform: translateY(18px) scaleY(0.92); }
-.character.move-left { transform: translateX(-24px) scaleX(1.08) scaleX(-1); } /* 左移動時は反転 */
+.character.move-left { transform: translateX(-24px) scaleX(1.08); }
+.character.move-left .body { transform: translateX(-50%) scaleX(-1); } /* 左移動時は胴体のみ反転し名札の文字反転を防止 */
 
 .nameplate {
   position: absolute;
@@ -930,7 +970,8 @@ h1 {
 }
 
 .dir-button:disabled {
-  opacity: 0.35;
+  opacity: 0.45;
+  filter: grayscale(0.5);
   cursor: default;
 }
 
@@ -1017,6 +1058,7 @@ h1 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  margin-top: 24px;
 }
 
 /* ==========================================
@@ -1232,6 +1274,8 @@ h1 {
   background: linear-gradient(135deg, var(--red-bright), var(--red)) !important;
   border-color: rgba(255, 255, 255, 0.3) !important;
   color: var(--paper) !important;
+  opacity: 1 !important;
+  filter: none !important;
   animation: btn-shake 250ms ease-in-out;
   box-shadow: 0 0 20px rgba(148, 43, 36, 0.8) !important;
   transform: scale(0.96);
@@ -1446,6 +1490,57 @@ h1 {
   letter-spacing: 0.06em;
   border-left: 2px solid var(--red);
   padding-left: 8px;
+}
+
+.dojo-pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(8, 9, 12, 0.88);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.dojo-pause-dialog {
+  width: min(360px, 100%);
+  background: rgba(20, 19, 17, 0.96);
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  padding: 28px 22px;
+  text-align: center;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.75);
+}
+
+.dojo-pause-title {
+  font-family: var(--font-brush);
+  font-size: 2rem;
+  color: var(--gold-bright);
+  margin: 0 0 10px;
+  letter-spacing: 0.1em;
+}
+
+.dojo-pause-desc {
+  font-size: 0.88rem;
+  color: var(--paper-dark);
+  margin: 0 0 20px;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+}
+
+.dojo-pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dojo-pause-actions button {
+  width: 100%;
+  min-width: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

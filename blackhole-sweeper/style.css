@@ -69,16 +69,52 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
+}
+
+.hud-center {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+}
+
+.hud-icon-btn {
+    background: rgba(11, 12, 16, 0.85);
+    border: 2px solid var(--border-color);
+    color: var(--primary-color);
+    border-radius: 14px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 4px 8px;
+    font-size: 1rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    transition: border-color 0.2s, transform 0.1s;
+}
+
+.hud-icon-btn:hover,
+.hud-icon-btn:focus-visible {
+    border-color: var(--primary-color);
+    outline: none;
+}
+
+.hud-icon-btn.is-muted {
+    border-color: var(--danger-color);
+    color: var(--danger-color);
 }
 
 .hud-left, .hud-right {
     background: rgba(11, 12, 16, 0.8);
     border: 2px solid var(--border-color);
-    padding: 5px 15px;
+    padding: 5px 12px;
     border-radius: 20px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     box-shadow: 0 0 10px rgba(0,0,0,0.5);
 }
 
@@ -186,17 +222,22 @@ body {
     background: rgba(11, 12, 16, 0.9);
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: safe center;
     align-items: center;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     transition: opacity 0.3s ease;
     z-index: 20;
-    padding: 10px;
+    padding: 16px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
 }
 
 .screen.active {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
 }
 
@@ -400,11 +441,18 @@ body {
     width: min(520px, 96%);
     max-height: 88%;
     overflow-y: auto;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
     background: rgba(31, 40, 51, 0.98);
     border: 2px solid var(--primary-color);
     border-radius: 10px;
     padding: 18px;
     box-shadow: 0 0 30px rgba(0, 229, 255, 0.35);
+}
+
+.pause-box {
+    max-width: 320px;
+    text-align: center;
 }
 
 .modal-title {

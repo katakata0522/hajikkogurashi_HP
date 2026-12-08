@@ -74,10 +74,11 @@ class GameController {
             if (document.hidden) {
                 if (this.isDrawing) {
                     this.isDrawing = false;
-                    audio.stopIceScratch();
                 }
+                audio.suspend();
                 this._stopLoop();
             } else {
+                audio.resume();
                 this._startLoop();
             }
         });
@@ -123,6 +124,7 @@ class GameController {
         const aspect = CONFIG.WIDTH / CONFIG.HEIGHT;
         let w = container.clientWidth;
         let h = container.clientHeight;
+        if (w <= 0 || h <= 0) return;
         if (w / h > aspect) w = h * aspect; else h = w / aspect;
         this.canvas.style.width = `${w}px`;
         this.canvas.style.height = `${h}px`;
@@ -140,9 +142,21 @@ class GameController {
         }
     }
 
+    _syncCanvasAccessibility() {
+        if (!this.canvas) return;
+        if (this.state === STATE.EDITING) {
+            this.canvas.setAttribute('aria-label', 'ステージ編集キャンバス。選択したギミックを配置し、光の経路を調整します。');
+            this.canvas.setAttribute('aria-describedby', 'editor-canvas-help');
+        } else {
+            this.canvas.setAttribute('aria-label', 'LUMEN_MIRROR ゲームキャンバス。ドラッグで鏡を描き、鏡の近くをタップして消去できます。');
+            this.canvas.removeAttribute('aria-describedby');
+        }
+    }
+
     _showTitleScreen() {
         this._clearPendingTimers();
         this.state = STATE.TITLE;
+        this._syncCanvasAccessibility();
         document.getElementById('start-screen').classList.remove('hidden');
         document.getElementById('stage-select').classList.add('hidden');
         document.getElementById('overlay').classList.add('hidden');
@@ -201,6 +215,7 @@ class GameController {
     _startStage(idx) {
         this._clearPendingTimers();
         this.state = STATE.PLAYING;
+        this._syncCanvasAccessibility();
         document.getElementById('stage-select').classList.add('hidden');
         document.getElementById('overlay').classList.add('hidden');
         this._closeInfoPanel();
@@ -269,9 +284,11 @@ class GameController {
     bindEvents() {
         const getPos = (e) => {
             const rect = this.canvas.getBoundingClientRect();
+            const rw = rect.width || 1;
+            const rh = rect.height || 1;
             return {
-                x: ((e.clientX - rect.left) / rect.width) * CONFIG.WIDTH,
-                y: ((e.clientY - rect.top) / rect.height) * CONFIG.HEIGHT
+                x: ((e.clientX - rect.left) / rw) * CONFIG.WIDTH,
+                y: ((e.clientY - rect.top) / rh) * CONFIG.HEIGHT
             };
         };
 
@@ -557,9 +574,11 @@ class GameController {
         } else {
             document.getElementById('stage-name').innerText = `STG_0${this.currentStageIdx + 1}`;
         }
-        const inkPercent = (this.inkLeft / this.maxInkForStage) * 100;
-        document.getElementById('ink-bar').style.width = `${inkPercent}%`;
+        const inkPercent = this.maxInkForStage > 0
+            ? Math.max(0, Math.min(100, (this.inkLeft / this.maxInkForStage) * 100))
+            : 0;
         const inkBar = document.getElementById('ink-bar');
+        inkBar.style.width = `${inkPercent}%`;
         if (inkPercent < 20) inkBar.classList.add('low'); else inkBar.classList.remove('low');
         document.getElementById('stability-value').innerText = `${inkPercent.toFixed(1)}%`;
 
@@ -684,9 +703,10 @@ class GameController {
         const stepSize = 1.35;
         let lastBouncedMirror = null;
         let lastPortalStep = -999;
-        const drawLine = this.isDrawing
+        const drawLine = (this.isDrawing && dist(this.drawStart, this.drawEnd) > 0.5)
             ? new Mirror(this.drawStart.x, this.drawStart.y, this.drawEnd.x, this.drawEnd.y)
             : null;
+        const allMirrors = drawLine ? [...this.mirrors, drawLine] : this.mirrors;
 
         while (steps < maxSteps) {
             const next = { x: pt.x + vel.x * stepSize, y: pt.y + vel.y * stepSize };
@@ -738,11 +758,14 @@ class GameController {
                         this.reflectionPoints.push({ x: pt.x, y: pt.y, type: 'blackhole' });
                         return;
                     }
-                    const force = (bh.mass / (d * d)) * stepSize * 0.18;
-                    vel.x += (bh.x - pt.x) / d * force;
-                    vel.y += (bh.y - pt.y) / d * force;
+                    const safeD = Math.max(d, 1e-4);
+                    const force = (bh.mass / (safeD * safeD)) * stepSize * 0.18;
+                    vel.x += (bh.x - pt.x) / safeD * force;
+                    vel.y += (bh.y - pt.y) / safeD * force;
                     const spd = Math.hypot(vel.x, vel.y);
-                    vel.x /= spd; vel.y /= spd;
+                    if (spd > 1e-6) {
+                        vel.x /= spd; vel.y /= spd;
+                    }
                 }
             }
 
@@ -776,8 +799,6 @@ class GameController {
             }
 
             // Mirror collisions
-            const allMirrors = [...this.mirrors];
-            if (drawLine) allMirrors.push(drawLine);
             let colMirror = null, hitInfo = null;
             for (const m of allMirrors) {
                 if (m === lastBouncedMirror) continue;
@@ -996,21 +1017,27 @@ class GameController {
                                 return; // Stop executing update immediately on level clear
                             } else if (evt.type === 'blackhole') {
                                 this.state = (this.currentStageIdx === -1) ? STATE.EDIT_PLAYING : STATE.PLAYING;
+                                this.updateHUD();
                                 this.particles.spawn(next.x, next.y, next.color || '#00f3ff', 20);
                                 this.showToast("光は幾何学から外れ、深淵に消えた");
                                 this._scheduleTimer(() => {
-                                    this.calculateLaserPath();
-                                    this.updateHUD();
+                                    if (this.state === STATE.PLAYING || this.state === STATE.EDIT_PLAYING) {
+                                        this.calculateLaserPath();
+                                        this.updateHUD();
+                                    }
                                 }, 800);
                                 return;
                             } else if (evt.type === 'block') {
                                 this.state = (this.currentStageIdx === -1) ? STATE.EDIT_PLAYING : STATE.PLAYING;
+                                this.updateHUD();
                                 this.particles.spawn(next.x, next.y, '#ff003c', 25);
                                 audio.playCrystalClang(next.x);
                                 this.showToast("障壁に衝突。光子は消滅しました");
                                 this._scheduleTimer(() => {
-                                    this.calculateLaserPath();
-                                    this.updateHUD();
+                                    if (this.state === STATE.PLAYING || this.state === STATE.EDIT_PLAYING) {
+                                        this.calculateLaserPath();
+                                        this.updateHUD();
+                                    }
                                 }, 800);
                                 return;
                             } else if (evt.type === 'colorfilter') {
@@ -1033,10 +1060,13 @@ class GameController {
             if (this.currentSegmentIdx >= this.laserCache.length - 1) {
                 if (!this.hasHitPrism && this.state === STATE.EMITTING) {
                     this.state = (this.currentStageIdx === -1) ? STATE.EDIT_PLAYING : STATE.PLAYING;
+                    this.updateHUD();
                     this.showToast("光は幾何学から外れ、深淵に消えた");
                     this._scheduleTimer(() => {
-                        this.calculateLaserPath();
-                        this.updateHUD();
+                        if (this.state === STATE.PLAYING || this.state === STATE.EDIT_PLAYING) {
+                            this.calculateLaserPath();
+                            this.updateHUD();
+                        }
                     }, 800);
                 }
             }
@@ -1144,6 +1174,7 @@ class GameController {
         ctx.textAlign = 'center';
         ctx.letterSpacing = '0.15em';
         ctx.fillText('▸ TUTORIAL: STAGE 1', CONFIG.WIDTH / 2, panelY + 20 * hintScale);
+        ctx.letterSpacing = '0px';
 
         // Main hint Japanese
         ctx.shadowBlur = 4;

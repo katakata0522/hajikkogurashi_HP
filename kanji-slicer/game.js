@@ -202,10 +202,15 @@ const MERGE_RECIPE_MAP = new Map(
     RECIPES.map((recipe) => [recipePairKey(recipe.a, recipe.b), recipe])
 );
 const IDIOM_RECIPE_BY_RESULT = new Map();
+const IDIOM_RECIPES_BY_RESULT = new Map();
 for (const recipe of IDIOM_RECIPES) {
     if (!IDIOM_RECIPE_BY_RESULT.has(recipe.result)) {
         IDIOM_RECIPE_BY_RESULT.set(recipe.result, recipe);
     }
+    if (!IDIOM_RECIPES_BY_RESULT.has(recipe.result)) {
+        IDIOM_RECIPES_BY_RESULT.set(recipe.result, []);
+    }
+    IDIOM_RECIPES_BY_RESULT.get(recipe.result).push(recipe);
 }
 
 // Sketchy Zen-style brush circle (円相 Enso)
@@ -312,6 +317,14 @@ class SoundSynth {
         return this.enabled;
     }
 
+    _cleanupOnEnd(osc, nodes) {
+        osc.onended = () => {
+            for (const node of nodes) {
+                try { node.disconnect(); } catch (_) {}
+            }
+        };
+    }
+
     play(type) {
         if (!this.enabled) return;
         this.init();
@@ -341,11 +354,13 @@ class SoundSynth {
             osc.frequency.setValueAtTime(160, now);
             osc.frequency.exponentialRampToValueAtTime(70, now + 0.08);
 
-            gain.gain.setValueAtTime(0.08, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.08, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
 
+            this._cleanupOnEnd(osc, [osc, gain]);
             osc.start(now);
-            osc.stop(now + 0.08);
+            osc.stop(now + 0.09);
         }
         else if (type === 'bounce') {
             const osc = this.ctx.createOscillator();
@@ -356,11 +371,13 @@ class SoundSynth {
             osc.frequency.setValueAtTime(100, now);
             osc.frequency.exponentialRampToValueAtTime(45, now + 0.1);
 
-            gain.gain.setValueAtTime(0.12, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.12, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
 
+            this._cleanupOnEnd(osc, [osc, gain]);
             osc.start(now);
-            osc.stop(now + 0.1);
+            osc.stop(now + 0.11);
         }
         else if (type === 'slice_hard') {
             // Heavy sword blade / wooden impact sound
@@ -381,35 +398,36 @@ class SoundSynth {
             osc.frequency.setValueAtTime(pitch, now);
             osc.frequency.exponentialRampToValueAtTime(80, now + 0.08);
 
-            gain.gain.setValueAtTime(0.1, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.1, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
 
+            this._cleanupOnEnd(osc, [osc, filter, gain]);
             osc.start(now);
-            osc.stop(now + 0.09);
+            osc.stop(now + 0.095);
         }
         else if (type === 'slice_split') {
             // Whoosh slash + glass ring
             const oscWhoosh = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
             const gainWhoosh = this.ctx.createGain();
             oscWhoosh.type = 'triangle';
-            oscWhoosh.connect(gainWhoosh);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(800, now);
+            oscWhoosh.connect(filter);
+            filter.connect(gainWhoosh);
             gainWhoosh.connect(dest);
             
             oscWhoosh.frequency.setValueAtTime(500, now);
             oscWhoosh.frequency.exponentialRampToValueAtTime(120, now + 0.12);
-            
-            const filter = this.ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(800, now);
-            oscWhoosh.disconnect(gainWhoosh);
-            oscWhoosh.connect(filter);
-            filter.connect(gainWhoosh);
 
-            gainWhoosh.gain.setValueAtTime(0.12, now);
-            gainWhoosh.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            gainWhoosh.gain.setValueAtTime(0.0001, now);
+            gainWhoosh.gain.linearRampToValueAtTime(0.12, now + 0.004);
+            gainWhoosh.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
             
+            this._cleanupOnEnd(oscWhoosh, [oscWhoosh, filter, gainWhoosh]);
             oscWhoosh.start(now);
-            oscWhoosh.stop(now + 0.12);
+            oscWhoosh.stop(now + 0.13);
 
             // Chime split
             const oscRing = this.ctx.createOscillator();
@@ -421,11 +439,13 @@ class SoundSynth {
             oscRing.frequency.setValueAtTime(1200, now);
             oscRing.frequency.exponentialRampToValueAtTime(1800, now + 0.2);
 
-            gainRing.gain.setValueAtTime(0.06, now);
-            gainRing.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            gainRing.gain.setValueAtTime(0.0001, now);
+            gainRing.gain.linearRampToValueAtTime(0.06, now + 0.004);
+            gainRing.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
 
+            this._cleanupOnEnd(oscRing, [oscRing, gainRing]);
             oscRing.start(now);
-            oscRing.stop(now + 0.2);
+            oscRing.stop(now + 0.21);
         }
         else if (type === 'merge') {
             // Traditional Koto harp sound (C major scale chimes)
@@ -446,10 +466,11 @@ class SoundSynth {
                 osc.frequency.setValueAtTime(freq, now + idx * 0.04);
                 osc.frequency.exponentialRampToValueAtTime(freq * 0.97, now + idx * 0.04 + 0.35);
 
-                gain.gain.setValueAtTime(0.0, now);
+                gain.gain.setValueAtTime(0.0001, now + idx * 0.04);
                 gain.gain.linearRampToValueAtTime(0.08, now + idx * 0.04 + 0.01);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.4);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.04 + 0.4);
 
+                this._cleanupOnEnd(osc, [osc, filter, gain]);
                 osc.start(now + idx * 0.04);
                 osc.stop(now + idx * 0.04 + 0.45);
             });
@@ -466,10 +487,11 @@ class SoundSynth {
 
                 osc.frequency.setValueAtTime(freq, now + idx * 0.07);
 
-                gain.gain.setValueAtTime(0.0, now);
+                gain.gain.setValueAtTime(0.0001, now + idx * 0.07);
                 gain.gain.linearRampToValueAtTime(0.1, now + idx * 0.07 + 0.01);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.4);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.4);
 
+                this._cleanupOnEnd(osc, [osc, gain]);
                 osc.start(now + idx * 0.07);
                 osc.stop(now + idx * 0.07 + 0.5);
             });
@@ -491,11 +513,13 @@ class SoundSynth {
             osc.frequency.setValueAtTime(220, now);
             osc.frequency.linearRampToValueAtTime(60, now + 1.2);
 
-            gain.gain.setValueAtTime(0.12, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.12, now + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
 
+            this._cleanupOnEnd(osc, [osc, filter, gain]);
             osc.start(now);
-            osc.stop(now + 1.2);
+            osc.stop(now + 1.22);
         }
     }
 }
@@ -517,8 +541,9 @@ let chainCount = 0;
 let slicesInSwipe = 0;
 
 function spawnFloatingText(x, y, text, color = '#ffffff') {
+    const clampedX = Math.max(76, Math.min(V_WIDTH - 76, x));
     floatingTexts.push({
-        x: x,
+        x: clampedX,
         y: y,
         vy: -1.2,
         text: text,
@@ -529,8 +554,9 @@ function spawnFloatingText(x, y, text, color = '#ffffff') {
 }
 
 function spawnIdiomFloatingText(x, y, text, color) {
+    const clampedX = Math.max(54, Math.min(V_WIDTH - 54, x));
     floatingTexts.push({
-        x: x,
+        x: clampedX,
         y: y,
         vy: -0.8,
         text: text,
@@ -617,6 +643,7 @@ let canvasOffsetY = 0;
 function resize() {
     handleCancel();
     const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const dpr = window.devicePixelRatio || 1;
     canvas.width = rect.width * dpr;
     canvas.height = rect.height * dpr;
@@ -680,10 +707,11 @@ function chooseNewMission() {
     
     // Render Rubies for accessibility and educational aids
     const read = KANJI_DATA[currentMission].read;
-    const recipe = IDIOM_RECIPE_BY_RESULT.get(currentMission);
+    const recipes = IDIOM_RECIPES_BY_RESULT.get(currentMission) || [];
     let formulaStr = '';
-    if (recipe) {
-        formulaStr = ` | ${recipe.a} ＋ ${recipe.b} で作ろう！`;
+    if (recipes.length > 0) {
+        const joined = recipes.map(r => `${r.a} ＋ ${r.b}`).join('・');
+        formulaStr = ` | ${joined} で作ろう！`;
     }
     if (missionReadingEl) {
         missionReadingEl.textContent = `読み：${read}${formulaStr}`;
@@ -929,6 +957,11 @@ function sliceBody(body, p1, p2) {
         
         body.vx += (dx / len) * 2;
         body.vy += (dy / len) * 2 - 1;
+        const knockSpeed = Math.hypot(body.vx, body.vy);
+        if (knockSpeed > MAX_VELOCITY) {
+            body.vx = (body.vx / knockSpeed) * MAX_VELOCITY;
+            body.vy = (body.vy / knockSpeed) * MAX_VELOCITY;
+        }
         body.angularVelocity = (Math.random() - 0.5) * 0.3;
         
         soundSynth.play('slice_hard');
@@ -971,9 +1004,11 @@ function sliceBody(body, p1, p2) {
         const pushY = ny * body.radius * 0.45;
         
         const spawnComponent = (kanji, rx, px, py, dir) => {
+            const clampedX = Math.max(WALL_MARGIN + rx, Math.min(V_WIDTH - WALL_MARGIN - rx, body.x + px * dir));
+            const clampedY = Math.min(V_HEIGHT - FLOOR_MARGIN - rx, body.y + py * dir);
             bodiesToSpawn.push({
-                x: body.x + px * dir,
-                y: body.y + py * dir,
+                x: clampedX,
+                y: clampedY,
                 vx: body.vx + nx * dir * 2.8,
                 vy: body.vy + ny * dir * 2.8 - 1.2, // slight pop up
                 radius: rx,
@@ -1001,6 +1036,9 @@ function sliceBody(body, p1, p2) {
 // Input Helpers
 function getVirtualCoords(e) {
     const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0 || canvasScale <= 0) {
+        return { x: previewX, y: DROP_HEIGHT };
+    }
     const touch = e.touches && Array.from(e.touches).find(item => item.identifier === activePointerId);
     const clientX = e.clientX !== undefined ? e.clientX : (touch ? touch.clientX : 0);
     const clientY = e.clientY !== undefined ? e.clientY : (touch ? touch.clientY : 0);
@@ -1052,6 +1090,14 @@ function handleStart(e) {
         if (dropCooldown === 0) {
             isDraggingPreview = true;
             previewX = Math.max(WALL_MARGIN + getRadiusForTier(1), Math.min(V_WIDTH - WALL_MARGIN - getRadiusForTier(1), coords.x));
+        } else {
+            // Release pointer lock during drop cooldown so the user is not stuck unresponsive
+            activePointerId = null;
+            lastPointerPoint = null;
+            if (e.target && e.target.releasePointerCapture && e.pointerId !== undefined) {
+                try { e.target.releasePointerCapture(e.pointerId); } catch (_) {}
+            }
+            return;
         }
     } else {
         // Slash zone interaction
@@ -1067,9 +1113,10 @@ function handleMove(e) {
     const coords = getVirtualCoords(e);
     
     if (isDraggingPreview) {
-        // Dynamic switch: If user drags rapidly beyond preview grab threshold, convert to slicing mode
-        const dragDist = Math.sqrt((coords.x - touchStartX)**2 + (coords.y - touchStartY)**2);
-        if (dragDist > 20 && Math.abs(coords.y - touchStartY) > 12) {
+        // Only switch to slicing mode if the user deliberately drags downward into the play board
+        const dy = coords.y - touchStartY;
+        const dx = Math.abs(coords.x - touchStartX);
+        if (coords.y > DEAD_LINE && dy > 32 && dy > dx * 1.2) {
             isDraggingPreview = false;
             isSlicing = true;
             slicesInSwipe = 0;
@@ -1211,10 +1258,21 @@ function resumeGame() {
 window.addEventListener('keydown', (e) => {
     const modal = isGameOver ? gameoverModal : (isPaused ? pauseModal : null);
     if (modal && e.code === 'Tab') {
-        const controls = Array.from(modal.querySelectorAll('button, a[href], [tabindex="0"]'));
+        const controls = Array.from(modal.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]'))
+            .filter(el => typeof el.getClientRects !== 'function' || el.getClientRects().length > 0);
+        if (!controls.length) {
+            e.preventDefault();
+            return;
+        }
         const first = controls[0];
         const last = controls[controls.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        const insideModal = typeof modal.contains === 'function'
+            ? modal.contains(document.activeElement)
+            : controls.includes(document.activeElement);
+        if (!insideModal) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && document.activeElement === first) {
             e.preventDefault();
             last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
@@ -1249,9 +1307,9 @@ btnPauseRestart.addEventListener('click', restartGame);
 
 // Get formula text for dictionary UI (Idiom style)
 function getFormulaText(kanji) {
-    const recipe = IDIOM_RECIPE_BY_RESULT.get(kanji);
-    if (!recipe) return '';
-    return `${recipe.a} + ${recipe.b}`;
+    const recipes = IDIOM_RECIPES_BY_RESULT.get(kanji);
+    if (!recipes || recipes.length === 0) return '';
+    return recipes.map(recipe => `${recipe.a} + ${recipe.b}`).join(' / ');
 }
 
 // Convert Hex to RGB helper for box shadow transparency
@@ -1489,7 +1547,7 @@ function checkGameOver() {
         gameOverCounter++;
         deadLineAlert.hidden = false;
         deadLineAlert.classList.add('active');
-        const remainingSec = Math.max(0, Math.ceil((180 - gameOverCounter) / 60));
+        const remainingSec = Math.max(1, Math.ceil((180 - gameOverCounter) / 60));
         const warningText = `警告：溢れそう！ (${remainingSec}秒)`;
         if (deadLineAlert.textContent !== warningText) deadLineAlert.textContent = warningText;
         deadLineAlert.style.backgroundColor = `rgba(220, 38, 38, ${0.75 + (gameOverCounter / 180) * 0.25})`;
@@ -1564,9 +1622,15 @@ btnRestart.addEventListener('click', restartGame);
 
 // Render Call
 function draw() {
-    ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
     
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, V_WIDTH, V_HEIGHT);
+    ctx.clip();
     // Apply Screen Shake if active
     if (shakeIntensity > 0.1) {
         const dx = (Math.random() - 0.5) * shakeIntensity;

@@ -115,10 +115,36 @@ class AudioManager {
 
     setMuted(muted) {
         this.isMuted = Boolean(muted);
-        if (this.isMuted) this.stopIceScratch();
+        if (this.isMuted) {
+            this.stopIceScratch();
+            this.suspend();
+        } else {
+            this.resume();
+        }
         try {
             localStorage.setItem('lumen_mirror_muted', String(this.isMuted));
         } catch (_) { /* storage unavailable */ }
+    }
+
+    suspend() {
+        this.stopIceScratch();
+        if (this.ctx && this.ctx.state === 'running') {
+            this.ctx.suspend().catch(() => {});
+        }
+    }
+
+    resume() {
+        if (!this.isMuted && this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
+    }
+
+    _cleanupOnEnd(osc, nodes) {
+        osc.onended = () => {
+            for (const node of nodes) {
+                try { node.disconnect(); } catch (_) {}
+            }
+        };
     }
 
     init() {
@@ -218,16 +244,21 @@ class AudioManager {
         const gain = this.ctx.createGain();
         osc1.type = 'sine'; osc1.frequency.setValueAtTime(1800, now); osc1.frequency.exponentialRampToValueAtTime(1500, now + 0.35);
         osc2.type = 'sine'; osc2.frequency.setValueAtTime(2600, now); osc2.frequency.exponentialRampToValueAtTime(2400, now + 0.15);
-        gain.gain.setValueAtTime(0.20, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.20, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'bandpass'; filter.frequency.value = 1900; filter.Q.value = 5.0;
         osc1.connect(gain); osc2.connect(gain); gain.connect(filter);
+        const cleanupNodes = [osc1, osc2, gain, filter];
         if (this.ctx.createStereoPanner && x !== undefined) {
             const pan = Math.max(-1, Math.min(1, (x / 300) - 1));
             const panner = this.ctx.createStereoPanner();
             panner.pan.setValueAtTime(pan, now);
             filter.connect(panner); panner.connect(this.ctx.destination);
+            cleanupNodes.push(panner);
         } else { filter.connect(this.ctx.destination); }
+        this._cleanupOnEnd(osc1, cleanupNodes);
         osc1.start(now); osc2.start(now); osc1.stop(now + 0.5); osc2.stop(now + 0.5);
     }
 
@@ -242,17 +273,22 @@ class AudioManager {
         osc.frequency.setValueAtTime(1500, now);
         osc.frequency.exponentialRampToValueAtTime(320, now + 0.10);
         osc.frequency.exponentialRampToValueAtTime(2000, now + 0.25);
-        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.15, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'peaking'; filter.frequency.value = 1100; filter.Q.value = 6.0;
         osc.connect(gain); gain.connect(filter);
+        const cleanupNodes = [osc, gain, filter];
         if (this.ctx.createStereoPanner) {
             const panIn = Math.max(-1, Math.min(1, (xIn / 300) - 1));
             const panOut = Math.max(-1, Math.min(1, (xOut / 300) - 1));
             const panner = this.ctx.createStereoPanner();
             panner.pan.setValueAtTime(panIn, now); panner.pan.linearRampToValueAtTime(panOut, now + 0.25);
             filter.connect(panner); panner.connect(this.ctx.destination);
+            cleanupNodes.push(panner);
         } else { filter.connect(this.ctx.destination); }
+        this._cleanupOnEnd(osc, cleanupNodes);
         osc.start(now); osc.stop(now + 0.3);
     }
 
@@ -263,23 +299,36 @@ class AudioManager {
         const now = this.ctx.currentTime;
         const freqs = [349.23, 440.00, 523.25, 659.25];
         const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0, now);
+        gain.gain.setValueAtTime(0.0001, now);
         gain.gain.linearRampToValueAtTime(0.20, now + 0.5);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, now); lp.frequency.exponentialRampToValueAtTime(350, now + 2.6);
+        gain.connect(lp); lp.connect(this.ctx.destination);
+        let remaining = freqs.length;
         freqs.forEach((freq, idx) => {
             const osc = this.ctx.createOscillator();
             osc.type = 'triangle'; osc.frequency.value = freq;
+            const voiceNodes = [osc];
             if (this.ctx.createStereoPanner) {
                 const pan = (idx - 1.5) * 0.5;
                 const panner = this.ctx.createStereoPanner();
                 panner.pan.setValueAtTime(pan, now);
                 osc.connect(panner); panner.connect(gain);
+                voiceNodes.push(panner);
             } else { osc.connect(gain); }
+            osc.onended = () => {
+                for (const node of voiceNodes) {
+                    try { node.disconnect(); } catch (_) {}
+                }
+                remaining--;
+                if (remaining <= 0) {
+                    try { gain.disconnect(); } catch (_) {}
+                    try { lp.disconnect(); } catch (_) {}
+                }
+            };
             osc.start(now); osc.stop(now + 3.2);
         });
-        const lp = this.ctx.createBiquadFilter();
-        lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, now); lp.frequency.exponentialRampToValueAtTime(350, now + 2.6);
-        gain.connect(lp); lp.connect(this.ctx.destination);
     }
 }
 
@@ -400,9 +449,14 @@ class Prism {
         this.angle += (this.isTuned ? 4.5 : 0.75) * dt;
         // Update clear ripples
         for (let i = this.clearRipples.length - 1; i >= 0; i--) {
-            this.clearRipples[i].r += 160 * dt;
-            this.clearRipples[i].alpha -= 1.6 * dt;
-            if (this.clearRipples[i].alpha <= 0) this.clearRipples.splice(i, 1);
+            const rp = this.clearRipples[i];
+            if (rp.delay > 0) {
+                rp.delay = Math.max(0, rp.delay - dt);
+                continue;
+            }
+            rp.r += 160 * dt;
+            rp.alpha -= 1.6 * dt;
+            if (rp.alpha <= 0) this.clearRipples.splice(i, 1);
         }
     }
 
@@ -418,9 +472,10 @@ class Prism {
 
         // Draw ripples first (behind the prism)
         for (const rp of this.clearRipples) {
-            if (rp.alpha <= 0) continue;
+            if (rp.delay > 0 || rp.alpha <= 0) continue;
             ctx.save();
-            ctx.strokeStyle = this.targetColor || `rgba(0, 243, 255, ${rp.alpha})`;
+            ctx.globalAlpha = Math.max(0, Math.min(1, rp.alpha));
+            ctx.strokeStyle = this.targetColor || '#00f3ff';
             ctx.lineWidth = 1.5;
             ctx.shadowBlur = 8;
             ctx.shadowColor = this.targetColor || 'rgba(0, 243, 255, 0.5)';
@@ -715,7 +770,7 @@ class ParticleSystem {
     }
 
     spawnMirrorDissolve(m) {
-        const count = Math.floor(m.length / 8);
+        const count = Math.max(1, Math.floor(m.length / 8));
         for (let i = 0; i <= count; i++) {
             const ratio = i / count;
             const x = m.p1.x + (m.p2.x - m.p1.x) * ratio;

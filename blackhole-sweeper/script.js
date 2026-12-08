@@ -10,7 +10,8 @@ const CONFIG = {
 const STATE = {
     START: 0,
     PLAYING: 1,
-    GAMEOVER: 2
+    GAMEOVER: 2,
+    PAUSED: 3
 };
 
 const ACHIEVEMENTS = [
@@ -19,7 +20,7 @@ const ACHIEVEMENTS = [
     { id: 'cleaner', kind: 'score', target: 800, name: '一人前の掃除屋', description: '小さな炎上なら吸い込める' },
     { id: 'combo-two', kind: 'combo', target: 2, name: '二連重力使い', description: '2体同時吸引を決めた' },
     { id: 'area-control', kind: 'area', target: 250, name: '広域封鎖担当', description: '大きなブラックホールで場を制した' },
-    { id: 'no-damage', kind: 'noDamage', target: 1, name: '無傷の清掃員', description: 'シールドを割らずに任務を終えた' },
+    { id: 'no-damage', kind: 'noDamage', target: 1, name: '無傷の清掃員', description: 'シールドを割らずに1000点到達した' },
     { id: 'project-killer', kind: 'score', target: 2000, name: '炎上プロジェクトキラー', description: '厄介なターゲットをまとめて処理できる' },
     { id: 'blackhole-master', kind: 'score', target: 5000, name: 'ブラックホールマスター', description: '重力を読んで大物を逃さない' },
     { id: 'singularity', kind: 'score', target: 10000, name: '宇宙の特異点', description: 'もはや掃除される側が震える存在' }
@@ -175,6 +176,19 @@ function getPolygonArea(points) {
     return Math.abs(area / 2);
 }
 
+// DPRに依存しないRay-casting法で点がポリゴン内部にあるか判定する
+function isPointInPolygon(px, py, polygon) {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const xi = polygon[i].x, yi = polygon[i].y;
+        const xj = polygon[j].x, yj = polygon[j].y;
+        const intersect = ((yi > py) !== (yj > py)) &&
+            (px < ((xj - xi) * (py - yi)) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+    }
+    return inside;
+}
+
 // In-place array pruning helper to prevent 60 FPS GC garbage collection spikes
 function pruneInPlace(arr, predicate) {
     let writeIndex = 0;
@@ -203,6 +217,11 @@ class AudioManager {
                 this.isMuted = (e.newValue === 'true');
                 const muteToggle = document.getElementById('sound-mute-toggle');
                 if (muteToggle) muteToggle.checked = this.isMuted;
+                const hudSoundBtn = document.getElementById('hud-sound-btn');
+                if (hudSoundBtn) {
+                    hudSoundBtn.textContent = this.isMuted ? '🔇' : '🔊';
+                    hudSoundBtn.classList.toggle('is-muted', this.isMuted);
+                }
             }
         });
     }
@@ -241,20 +260,25 @@ class AudioManager {
         if (this.ctx.state === 'suspended') {
             this.ctx.resume().catch(() => {});
         }
+        const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        osc.frequency.setValueAtTime(freq, now);
         
-        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         
         osc.connect(gain);
         gain.connect(this.masterGain);
+        osc.onended = () => {
+            try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+        };
         
-        osc.start();
-        osc.stop(this.ctx.currentTime + duration);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
     }
 
     playEffect(name) {
@@ -269,17 +293,22 @@ class AudioManager {
                 if (this.ctx.state === 'suspended') {
                     this.ctx.resume().catch(() => {});
                 }
+                const now = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(100, this.ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.3);
-                gain.gain.setValueAtTime(0.5, this.ctx.currentTime);
-                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.frequency.setValueAtTime(100, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.3);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.5, now + 0.015);
+                gain.gain.linearRampToValueAtTime(0.0001, now + 0.3);
                 osc.connect(gain);
                 gain.connect(this.masterGain);
-                osc.start();
-                osc.stop(this.ctx.currentTime + 0.3);
+                osc.onended = () => {
+                    try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+                };
+                osc.start(now);
+                osc.stop(now + 0.31);
                 break;
             case 'damage':
                 this.playTone(150, 'sawtooth', 0.3, 0.8);
@@ -317,7 +346,9 @@ class UIManager {
         this.hearts = document.querySelectorAll('.heart');
         this.achievementsModal = document.getElementById('achievements-modal');
         this.achievementsList = document.getElementById('achievements-list');
+        this.pauseOverlay = document.getElementById('pause-overlay');
         this.toastContainer = document.getElementById('toast-container');
+        this.lastFocusedElement = null;
         this.gameOverTimer = null;
     }
 
@@ -349,6 +380,10 @@ class UIManager {
     }
 
     updateLife(life) {
+        const lifeContainer = document.getElementById('life-container');
+        if (lifeContainer) {
+            lifeContainer.setAttribute('aria-label', `残りライフ${Math.max(0, life)}`);
+        }
         this.hearts.forEach((h, i) => {
             if (i < life) h.classList.add('active');
             else h.classList.remove('active');
@@ -359,6 +394,7 @@ class UIManager {
         this.cancelGameOverTimer();
         this.hud.classList.add('hidden');
         this.hintText.classList.add('hidden');
+        this.tutorialOverlay.classList.add('hidden');
         
         const rank = getRank(score);
 
@@ -389,12 +425,45 @@ class UIManager {
     }
 
     openAchievements(stats) {
+        this.lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         this.renderAchievements(stats);
         this.achievementsModal.classList.remove('hidden');
+        const closeBtn = document.getElementById('close-modal-btn');
+        if (closeBtn) closeBtn.focus({ preventScroll: true });
     }
 
     closeAchievements() {
-        this.achievementsModal.classList.add('hidden');
+        const wasOpen = this.achievementsModal && !this.achievementsModal.classList.contains('hidden');
+        if (this.achievementsModal) this.achievementsModal.classList.add('hidden');
+        if (wasOpen && this.lastFocusedElement && typeof this.lastFocusedElement.focus === 'function') {
+            const el = this.lastFocusedElement;
+            this.lastFocusedElement = null;
+            el.focus({ preventScroll: true });
+        }
+    }
+
+    showPause(show) {
+        if (!this.pauseOverlay) return;
+        this.pauseOverlay.classList.toggle('hidden', !show);
+        if (show) {
+            this.lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            const resumeBtn = document.getElementById('resume-btn');
+            if (resumeBtn) resumeBtn.focus({ preventScroll: true });
+        } else if (this.lastFocusedElement && typeof this.lastFocusedElement.focus === 'function') {
+            const el = this.lastFocusedElement;
+            this.lastFocusedElement = null;
+            el.focus({ preventScroll: true });
+        }
+    }
+
+    showStartScreen() {
+        this.cancelGameOverTimer();
+        if (this.pauseOverlay) this.pauseOverlay.classList.add('hidden');
+        this.hud.classList.add('hidden');
+        this.hintText.classList.add('hidden');
+        this.tutorialOverlay.classList.add('hidden');
+        this.resultScreen.classList.remove('active');
+        this.startScreen.classList.add('active');
     }
 
     renderAchievements(stats) {
@@ -657,6 +726,18 @@ class GameController {
         if (muteToggle) {
             muteToggle.checked = this.audio.isMuted;
         }
+        this.syncMuteUI();
+    }
+
+    syncMuteUI() {
+        const muteToggle = document.getElementById('sound-mute-toggle');
+        if (muteToggle) muteToggle.checked = this.audio.isMuted;
+        const hudSoundBtn = document.getElementById('hud-sound-btn');
+        if (hudSoundBtn) {
+            hudSoundBtn.textContent = this.audio.isMuted ? '🔇' : '🔊';
+            hudSoundBtn.classList.toggle('is-muted', this.audio.isMuted);
+            hudSoundBtn.setAttribute('aria-pressed', String(this.audio.isMuted));
+        }
     }
 
     initCanvas() {
@@ -669,6 +750,7 @@ class GameController {
     resizeCanvas() {
         const width = this.container.clientWidth;
         const height = this.container.clientHeight;
+        if (width <= 0 || height <= 0) return;
         CONFIG.LOGICAL_HEIGHT = CONFIG.LOGICAL_WIDTH * (height / width);
         
         const dpr = window.devicePixelRatio || 1;
@@ -680,6 +762,8 @@ class GameController {
     bindEvents() {
         const getLogicalPos = (e) => {
             const rect = this.canvas.getBoundingClientRect();
+            const rw = rect.width || 1;
+            const rh = rect.height || 1;
             let clientX, clientY;
             const isTouch = !!(e.touches && e.touches.length > 0);
             
@@ -692,9 +776,12 @@ class GameController {
             }
 
             // 新機能：スマホのタッチ操作の時だけ、指で画面が隠れないように描画先端を45px上にオフセットする
-            const offsetY = isTouch ? -45 : 0;
-            const rawX = ((clientX - rect.left) / rect.width) * CONFIG.LOGICAL_WIDTH;
-            const rawY = (((clientY - rect.top) / rect.height) * CONFIG.LOGICAL_HEIGHT) + offsetY;
+            // 下端120px以内では徐々にオフセットを0へ戻し、画面最下部も囲めるようにする
+            const rawX = ((clientX - rect.left) / rw) * CONFIG.LOGICAL_WIDTH;
+            const baseY = ((clientY - rect.top) / rh) * CONFIG.LOGICAL_HEIGHT;
+            const distFromBottom = Math.max(0, CONFIG.LOGICAL_HEIGHT - baseY);
+            const offsetY = isTouch ? -45 * Math.min(1, distFromBottom / 120) : 0;
+            const rawY = baseY + offsetY;
             
             return {
                 x: Math.max(0, Math.min(CONFIG.LOGICAL_WIDTH, rawX)),
@@ -703,30 +790,29 @@ class GameController {
         };
 
         const isInteractiveTarget = (target) => Boolean(
-            target && target.closest && target.closest('button, a, input, label')
+            target && target.closest && target.closest('button, a, input, label, .modal-content')
         );
 
         const handleDown = (e) => {
             if (isInteractiveTarget(e?.target)) return;
-            if (e) { e.preventDefault(); }
+            if (this.gameState !== STATE.PLAYING) return;
+            if (e && e.cancelable) { e.preventDefault(); }
             
-            if (this.gameState === STATE.PLAYING) {
-                this.isDrawing = true;
-                this.points = [];
-                const pos = getLogicalPos(e);
-                this.points.push(pos);
-                this.mouseX = pos.x;
-                this.mouseY = pos.y;
-                if (!this.isTutorialMode) {
-                    this.ui.hideHint();
-                    markTutorialSeen();
-                }
+            this.isDrawing = true;
+            this.points = [];
+            const pos = getLogicalPos(e);
+            this.points.push(pos);
+            this.mouseX = pos.x;
+            this.mouseY = pos.y;
+            if (!this.isTutorialMode) {
+                this.ui.hideHint();
+                markTutorialSeen();
             }
         };
 
         const handleMove = (e) => {
-            if (e) { e.preventDefault(); }
             if (this.gameState === STATE.PLAYING && this.isDrawing) {
+                if (e && e.cancelable) { e.preventDefault(); }
                 const pos = getLogicalPos(e);
                 this.mouseX = pos.x;
                 this.mouseY = pos.y;
@@ -741,18 +827,20 @@ class GameController {
         };
 
         const handleUp = (e) => {
-            if (isInteractiveTarget(e?.target)) return;
-            if (e) { e.preventDefault(); }
+            const wasDrawing = this.isDrawing;
             this.isDrawing = false;
             this.points = [];
             this.mouseX = null;
             this.mouseY = null;
+            if (wasDrawing && !isInteractiveTarget(e?.target) && e && e.cancelable) {
+                e.preventDefault();
+            }
         };
 
-        // Double tap retry
+        // Double tap retry (only after the result screen is actually visible)
         let lastTap = 0;
         const checkDoubleTap = () => {
-            if (this.gameState === STATE.GAMEOVER) {
+            if (this.gameState === STATE.GAMEOVER && this.ui.resultScreen.classList.contains('active')) {
                 const now = Date.now();
                 if (now - lastTap < 300) {
                     this.startGame();
@@ -802,40 +890,159 @@ class GameController {
         if (muteToggle) {
             muteToggle.addEventListener('change', (e) => {
                 this.audio.setMute(e.target.checked);
+                this.syncMuteUI();
             });
+        }
+
+        const hudSoundBtn = document.getElementById('hud-sound-btn');
+        if (hudSoundBtn) {
+            hudSoundBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.audio.setMute(!this.audio.isMuted);
+                this.syncMuteUI();
+            });
+        }
+
+        const hudPauseBtn = document.getElementById('hud-pause-btn');
+        if (hudPauseBtn) {
+            hudPauseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.togglePause();
+            });
+        }
+
+        const resumeBtn = document.getElementById('resume-btn');
+        if (resumeBtn) {
+            resumeBtn.addEventListener('click', () => this.togglePause(false));
+        }
+
+        const pauseTitleBtn = document.getElementById('pause-title-btn');
+        if (pauseTitleBtn) {
+            pauseTitleBtn.addEventListener('click', () => this.returnToTitle());
         }
 
         document.getElementById('trophy-btn').addEventListener('click', () => this.ui.openAchievements(readAchievementStats()));
         document.getElementById('close-modal-btn').addEventListener('click', () => this.ui.closeAchievements());
 
+        const trapFocusInModal = (modalEl, e) => {
+            if (e.key !== 'Tab') return;
+            const focusables = Array.from(
+                modalEl.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+            ).filter((el) => !el.disabled && el.offsetParent !== null);
+            if (focusables.length === 0) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            const current = document.activeElement;
+            if (e.shiftKey) {
+                if (current === first || !modalEl.contains(current)) {
+                    e.preventDefault();
+                    last.focus();
+                }
+            } else if (current === last || !modalEl.contains(current)) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
+
         // Keyboard Accessibility & Shortcuts
         window.addEventListener('keydown', (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (e.repeat) return;
+
+            const isModalOpen = this.ui.achievementsModal && !this.ui.achievementsModal.classList.contains('hidden');
+            if (isModalOpen) {
+                if (e.code === 'Escape') {
+                    e.preventDefault();
+                    this.ui.closeAchievements();
+                    return;
+                }
+                trapFocusInModal(this.ui.achievementsModal, e);
+                return;
+            }
+
+            const isPaused = this.gameState === STATE.PAUSED;
+            if (isPaused) {
+                if (e.code === 'Escape' || e.code === 'KeyP') {
+                    e.preventDefault();
+                    this.togglePause(false);
+                    return;
+                }
+                if (this.ui.pauseOverlay) trapFocusInModal(this.ui.pauseOverlay, e);
+                return;
+            }
+
+            if (e.code === 'Escape' || e.code === 'KeyP') {
+                if (this.gameState === STATE.PLAYING) {
+                    e.preventDefault();
+                    this.togglePause(true);
+                }
+                return;
+            }
             
             if (e.code === 'Space' || e.code === 'Enter') {
                 if (this.gameState === STATE.START) {
+                    if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
                     e.preventDefault();
                     document.getElementById('start-btn').click();
-                } else if (this.gameState === STATE.GAMEOVER) {
+                } else if (this.gameState === STATE.GAMEOVER && this.ui.resultScreen.classList.contains('active')) {
+                    if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
                     e.preventDefault();
                     document.getElementById('retry-btn').click();
                 }
             } else if (e.code === 'KeyR') {
-                if (this.gameState === STATE.GAMEOVER || this.gameState === STATE.PLAYING) {
+                if (this.gameState === STATE.GAMEOVER && this.ui.resultScreen.classList.contains('active')) {
                     e.preventDefault();
                     this.startGame();
                 }
             } else if (e.code === 'KeyM') {
                 e.preventDefault();
-                const muteToggleEl = document.getElementById('sound-mute-toggle');
-                if (muteToggleEl) {
-                    muteToggleEl.checked = !muteToggleEl.checked;
-                    this.audio.setMute(muteToggleEl.checked);
-                }
-            } else if (e.code === 'Escape') {
-                this.ui.closeAchievements();
+                this.audio.setMute(!this.audio.isMuted);
+                this.syncMuteUI();
             }
         });
+    }
+
+    togglePause(forceState) {
+        if (this.gameState !== STATE.PLAYING && this.gameState !== STATE.PAUSED) return;
+        const shouldPause = typeof forceState === 'boolean' ? forceState : (this.gameState === STATE.PLAYING);
+        if (shouldPause) {
+            this.gameState = STATE.PAUSED;
+            this.isDrawing = false;
+            this.points = [];
+            this.mouseX = null;
+            this.mouseY = null;
+            if (this.animationId) {
+                cancelAnimationFrame(this.animationId);
+                this.animationId = null;
+            }
+            this.ui.showPause(true);
+        } else {
+            this.gameState = STATE.PLAYING;
+            this.ui.showPause(false);
+            this.lastTime = 0;
+            if (this.animationId) cancelAnimationFrame(this.animationId);
+            this.animationId = requestAnimationFrame((t) => this.loop(t));
+        }
+    }
+
+    returnToTitle() {
+        if (this.tutorialTimer !== null) {
+            clearTimeout(this.tutorialTimer);
+            this.tutorialTimer = null;
+        }
+        if (this.animationId) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+        }
+        this.gameState = STATE.START;
+        this.isDrawing = false;
+        this.points = [];
+        this.enemies = [];
+        this.blackholes = [];
+        this.missEffects = [];
+        this.particles = [];
+        this.ui.showStartScreen();
+        this.draw();
     }
 
     startGame() {
@@ -863,7 +1070,9 @@ class GameController {
         this.maxCombo = 0;
         this.maxAreaBonus = 0;
         this.tookDamage = false;
+        this.reachedNoDamageMilestone = false;
         this.ui.closeAchievements();
+        this.ui.showPause(false);
 
         // チュートリアル中かどうかの判定
         this.isTutorialMode = !hasSeenTutorial();
@@ -918,7 +1127,7 @@ class GameController {
         this.audio.playEffect('gameover');
         this.isDrawing = false;
         this.points = [];
-        this.screenShake = 20;
+        this.screenShake = 0;
         if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
 
         const finalScore = Math.floor(this.score);
@@ -927,10 +1136,9 @@ class GameController {
         let bestScore = previousBest;
 
         if (finalScore > 0 && (bestScore === null || finalScore > bestScore)) {
-            if (writeBestScore(finalScore)) {
-                bestScore = finalScore;
-                isNewRecord = true;
-            }
+            writeBestScore(finalScore);
+            bestScore = finalScore;
+            isNewRecord = true;
         }
 
         const previousStats = readAchievementStats();
@@ -938,7 +1146,7 @@ class GameController {
             bestScore: finalScore,
             maxCombo: this.maxCombo,
             maxAreaBonus: this.maxAreaBonus,
-            noDamageClear: finalScore > 0 && !this.tookDamage
+            noDamageClear: this.reachedNoDamageMilestone || (finalScore > 0 && !this.tookDamage)
         });
         writeAchievementStats(currentStats);
 
@@ -997,26 +1205,18 @@ class GameController {
     resolveBlackhole(loopPoints) {
         if (loopPoints.length < 3) return;
 
-        // Create path to check points
-        const path = new Path2D();
-        path.moveTo(loopPoints[0].x, loopPoints[0].y);
-        for(let i=1; i<loopPoints.length; i++) {
-            path.lineTo(loopPoints[i].x, loopPoints[i].y);
-        }
-        path.closePath();
-
         // ループの中心（重心）を計算
         let cx = 0, cy = 0;
         loopPoints.forEach(p => { cx += p.x; cy += p.y; });
         cx /= loopPoints.length;
         cy /= loopPoints.length;
 
-        // 判定：ブラックホールの中にターゲットがいるかどうかを事前カウント
+        // 判定：ブラックホールの中にターゲットがいるかどうかをDPR非依存で事前カウント
         let caught = 0;
         const targetsToSuck = [];
         for (let i = 0; i < this.enemies.length; i++) {
             const e = this.enemies[i];
-            if (!e.isSucked && this.ctx.isPointInPath(path, e.x, e.y)) {
+            if (!e.isSucked && isPointInPolygon(e.x, e.y, loopPoints)) {
                 caught++;
                 targetsToSuck.push(e);
             }
@@ -1080,6 +1280,9 @@ class GameController {
         this.score += pts;
         this.maxCombo = Math.max(this.maxCombo, caught);
         this.maxAreaBonus = Math.max(this.maxAreaBonus, areaBonus);
+        if (!this.tookDamage && this.score >= 1000) {
+            this.reachedNoDamageMilestone = true;
+        }
         this.ui.updateScore(this.score);
 
         if (caught >= 4 || areaBonus > 200) this.screenShake = 15;
@@ -1351,16 +1554,17 @@ class GameController {
             this.ctx.textAlign = 'center';
             this.ctx.textBaseline = 'middle';
             
-            const textY = bh.textY !== undefined ? bh.textY : (bh.y - 30);
+            const textX = Math.max(120, Math.min(CONFIG.LOGICAL_WIDTH - 120, bh.x));
+            const textY = Math.max(60, bh.textY !== undefined ? bh.textY : (bh.y - 30));
             if (bh.areaBonus > 50) {
-                this.ctx.fillText(`+${bh.pts} (AREA:+${bh.areaBonus})`, bh.x, textY);
+                this.ctx.fillText(`+${bh.pts} (AREA:+${bh.areaBonus})`, textX, textY);
             } else {
-                this.ctx.fillText(`+${bh.pts}`, bh.x, textY);
+                this.ctx.fillText(`+${bh.pts}`, textX, textY);
             }
 
             if (bh.caught > 1) {
                 this.ctx.fillStyle = '#ff3366';
-                this.ctx.fillText(`${bh.caught} COMBO!`, bh.x, textY + 30);
+                this.ctx.fillText(`${bh.caught} COMBO!`, textX, textY + 30);
             }
             this.ctx.restore();
         }

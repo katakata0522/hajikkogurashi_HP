@@ -76,7 +76,7 @@
       </div>
 
       <button class="primary-button" id="startButton" type="button">稽古を始める</button>
-      <button class="secondary-button" id="menuButtonTitle" type="button" style="margin-top: 10px; width: 100%;">広場に戻る</button>
+      <button class="secondary-button" id="menuButtonTitle" type="button">広場に戻る</button>
       <div class="howto">
         <span>師範の動きが終わったら入力</span>
         <span>矢印キー / WASD / 方向札</span>
@@ -95,6 +95,7 @@
         <div class="dojo-hud" aria-label="修行状況">
           <div class="dojo-hud-item"><span class="label">稽古</span><strong id="lessonLabel">1</strong></div>
           <div class="dojo-hud-item"><span class="label">型</span><strong id="progressLabel">0/2</strong></div>
+          <button type="button" class="dojo-pause-btn" id="pauseButton" aria-label="一時停止">⏸</button>
         </div>
         <div class="dojo-floor" aria-hidden="true"></div>
         <div class="status-text" id="statusText" aria-live="polite">師範の型を見る</div>
@@ -139,6 +140,7 @@
         <div class="result-actions">
           <button class="primary-button" id="retryButton" type="button">もう一度</button>
           <button class="secondary-button" id="shareButton" type="button">認定証を共有</button>
+          <button class="secondary-button" id="titleButtonResult" type="button">タイトルへ戻る</button>
           <button class="secondary-button" id="menuButtonResult" type="button">広場に戻る</button>
         </div>
       </div>

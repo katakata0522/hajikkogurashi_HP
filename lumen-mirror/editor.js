@@ -28,7 +28,11 @@ class LumenEditorMethods {
             const stored = localStorage.getItem(this.editorDraftKey);
             return stored ? this.normalizeCustomStageData(JSON.parse(stored)) : null;
         } catch (error) {
-            localStorage.removeItem(this.editorDraftKey);
+            try {
+                localStorage.removeItem(this.editorDraftKey);
+            } catch (_) {
+                // Storage blocked or unavailable
+            }
             return null;
         }
     }
@@ -411,16 +415,32 @@ class LumenEditorMethods {
                     this._clearEditorObjects();
                     this._closeEditorModal();
                 } else if (this.modalMode === 'export') {
-                    const val = document.getElementById('modal-textarea').value;
-                    navigator.clipboard.writeText(val).then(() => {
-                        this.showToast("クリップボードにコピーしました！");
-                        this._closeEditorModal();
-                    }).catch(() => {
-                        document.getElementById('modal-textarea').select();
-                        document.execCommand('copy');
-                        this.showToast("コードを選択しました。Ctrl+Cでコピーしてください");
-                        this._closeEditorModal();
-                    });
+                    const textarea = document.getElementById('modal-textarea');
+                    const val = textarea.value;
+                    const handleFallbackCopy = () => {
+                        textarea.focus();
+                        textarea.select();
+                        let copied = false;
+                        try {
+                            copied = document.execCommand('copy');
+                        } catch (_) {
+                            copied = false;
+                        }
+                        if (copied) {
+                            this.showToast("クリップボードにコピーしました！");
+                            this._closeEditorModal();
+                        } else {
+                            this.showToast("コードを選択しました。Ctrl+Cでコピーしてください");
+                        }
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(val).then(() => {
+                            this.showToast("クリップボードにコピーしました！");
+                            this._closeEditorModal();
+                        }).catch(handleFallbackCopy);
+                    } else {
+                        handleFallbackCopy();
+                    }
                 }
             });
         }
@@ -428,6 +448,7 @@ class LumenEditorMethods {
 
     enterEditorMode() {
         this.state = STATE.EDITING;
+        this._syncCanvasAccessibility();
         this.customStageData = this._loadEditorDraft() || this.customStageData || this._defaultCustomStage();
         
         this.loadStage(-1, true, this.customStageData);
@@ -486,6 +507,7 @@ class LumenEditorMethods {
     startTestPlay() {
         this.customStageData = this.serializeStage();
         this.state = STATE.EDIT_PLAYING;
+        this._syncCanvasAccessibility();
 
         document.getElementById('editor-back-btn').querySelector('span').textContent = "STOP";
         document.getElementById('editor-clear-btn').querySelector('span').textContent = "RESET";
@@ -503,6 +525,7 @@ class LumenEditorMethods {
 
     stopTestPlayAndReturnToEditor() {
         this.state = STATE.EDITING;
+        this._syncCanvasAccessibility();
 
         document.getElementById('editor-back-btn').querySelector('span').textContent = "MENU";
         document.getElementById('editor-clear-btn').querySelector('span').textContent = "CLEAR_ALL";
@@ -648,8 +671,8 @@ class LumenEditorMethods {
                     obj.startY = newY;
                     obj.x = newX;
                     obj.y = newY;
-                    obj.moveOptions.targetX += dx;
-                    obj.moveOptions.targetY += dy;
+                    obj.moveOptions.targetX = Math.max(15, Math.min(CONFIG.WIDTH - 15, Math.round(obj.moveOptions.targetX + dx)));
+                    obj.moveOptions.targetY = Math.max(15, Math.min(CONFIG.HEIGHT - 15, Math.round(obj.moveOptions.targetY + dy)));
                 } else {
                     obj.startX = newX;
                     obj.startY = newY;
@@ -709,7 +732,7 @@ class LumenEditorMethods {
         }
 
         for (const bh of this.blackholes) {
-            if (dist(pos, bh) <= bh.radius + 6) return { type: 'blackhole', ref: bh };
+            if (dist(pos, bh) <= 24) return { type: 'blackhole', ref: bh };
         }
 
         for (const f of this.colorFilters) {
@@ -852,7 +875,7 @@ class LumenEditorMethods {
         if (obj === this.emitter) {
             typeEl.textContent = "EMITTER (発射台)";
             angleGroup.classList.remove('hidden');
-            const deg = Math.round((obj.angle * 180 / Math.PI) % 360);
+            const deg = ((Math.round(obj.angle * 180 / Math.PI) % 360) + 360) % 360;
             angleInput.value = deg;
             angleVal.textContent = deg;
         } else if (obj === this.prism) {
