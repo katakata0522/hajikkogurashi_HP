@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check assets/js/site-shell.js && node --check assets/js/home-atelier.js",
-    "lint": "node --check server.js && node --check assets/js/site-shell.js && node --check assets/js/home-atelier.js",
-    "test:server": "node --test server.test.mjs assets/js/site-shell.test.mjs",
+    "build": "node --check server.js && node --check assets/js/site-shell.js && node --check assets/js/cartridge-art.js && node --check assets/js/crew-avatars.js && node --check assets/js/home-atelier.js",
+    "lint": "node --check server.js && node --check assets/js/site-shell.js && node --check assets/js/cartridge-art.js && node --check assets/js/crew-avatars.js && node --check assets/js/home-atelier.js",
+    "test:server": "node --test server.test.mjs assets/js/site-shell.test.mjs assets/js/cartridge-art.test.mjs assets/js/crew-avatars.test.mjs",
     "test:minigames:smoke": "node scripts/run-minigame-tests.mjs smoke",
     "test:minigames:browser": "node scripts/run-minigame-tests.mjs browser",
     "test:minigames": "node scripts/run-minigame-tests.mjs all"

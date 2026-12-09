@@ -50,6 +50,8 @@ test('server serves homepage, HEAD checks, minigame routes, directory redirect, 
 
     const homeRes = await fetch(`${baseUrl}/`);
     assert.equal(homeRes.status, 200);
+    assert.equal(homeRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(homeRes.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     const homeHtml = await homeRes.text();
     assert.match(homeHtml, /Corner Neighbor/);
 

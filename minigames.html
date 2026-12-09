@@ -68,7 +68,8 @@
   <link rel="stylesheet" href="/assets/css/tailwind.prod.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=Share+Tech+Mono&family=Silkscreen:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Share+Tech+Mono&family=Silkscreen:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/cartridge-art.css" />
 
   <style>
     :root {
@@ -182,70 +183,6 @@
       box-shadow: 0 0 8px var(--neon-cyan);
     }
 
-    /* Header Utility Buttons: ABC Font Toggle & A+ Font Size Toggle */
-    .header-utility-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-header-util {
-      background: #171926;
-      border: 1.5px solid #363c54;
-      color: #cbd5e1;
-      height: 36px;
-      width: 38px;
-      min-width: 38px;
-      padding: 0;
-      border-radius: 6px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      white-space: nowrap;
-      transition: all 0.16s ease;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1;
-      user-select: none;
-    }
-    .btn-header-util:hover {
-      border-color: var(--neon-cyan);
-      color: #ffffff;
-      background: #1d2133;
-      box-shadow: 0 0 10px rgba(0, 245, 255, 0.25);
-      transform: translateY(-1px);
-    }
-    .btn-header-util.is-active,
-    .btn-header-util.active {
-      background: rgba(0, 245, 255, 0.16);
-      border-color: var(--neon-cyan);
-      color: var(--neon-cyan);
-      box-shadow: 0 0 12px rgba(0, 245, 255, 0.35), inset 0 0 6px rgba(0, 245, 255, 0.15);
-    }
-    .btn-header-util .util-icon-font {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      color: inherit;
-      transition: transform 0.15s ease;
-    }
-    .btn-header-util.is-active .util-icon-font,
-    .btn-header-util.active .util-icon-font {
-      color: var(--neon-cyan);
-      text-shadow: 0 0 8px rgba(0, 245, 255, 0.7);
-    }
-    .btn-header-util .util-icon-a {
-      font-size: 13px;
-      font-weight: 700;
-      color: inherit;
-      transition: transform 0.15s ease, font-size 0.15s ease;
-    }
-    .btn-header-util.is-active .util-icon-a,
-    .btn-header-util.active .util-icon-a {
-      font-size: 17.5px;
-      font-weight: 900;
-      color: var(--neon-cyan);
-      text-shadow: 0 0 8px rgba(0, 245, 255, 0.75);
-    }
 
     /* Subpage Header Banner */
     .subpage-banner {
@@ -333,7 +270,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.16s ease;
+      transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
     }
     .filter-tab-btn:hover {
       color: #ffffff;
@@ -536,7 +473,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: all 0.18s ease;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
       box-shadow: 0 0 10px rgba(0, 245, 255, 0.15);
       cursor: pointer;
     }
@@ -547,388 +484,7 @@
       transform: translateY(-1px);
     }
 
-    /* Breadcrumbs */
-    .page-utility-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #1a1e2f;
-    }
-    .breadcrumb-list {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-pixel-jp);
-      font-size: 12px;
-      color: #8c93ab;
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    .breadcrumb-list a {
-      color: #a3a8b8;
-      text-decoration: none;
-      transition: color 0.15s ease;
-    }
-    .breadcrumb-list a:hover {
-      color: var(--neon-cyan);
-    }
-    .breadcrumb-sep {
-      color: #4b526d;
-    }
-    .breadcrumb-current {
-      color: var(--neon-cyan);
-    }
 
-    /* Atelier Dispatch Box */
-    .atelier-dispatch-box {
-      background: #121422;
-      border: 1.5px solid #282c3f;
-      border-radius: 8px;
-      padding: 22px 24px;
-      margin-top: 36px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 20px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-    }
-    .dispatch-info-title {
-      font-family: var(--font-pixel-en);
-      font-size: 13px;
-      color: var(--neon-cyan);
-      letter-spacing: 0.8px;
-      margin-bottom: 4px;
-    }
-    .dispatch-info-text {
-      font-family: var(--font-readable);
-      font-size: 13.5px;
-      color: #94a3b8;
-      line-height: 1.6;
-    }
-    .dispatch-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .btn-cyber-action {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      padding: 8px 16px;
-      border-radius: 5px;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.18s ease;
-    }
-    .btn-cyan {
-      background: #0f1c29;
-      color: #00f5ff;
-      border: 1px solid rgba(0, 245, 255, 0.45);
-    }
-    .btn-cyan:hover {
-      background: #00f5ff;
-      color: #08070f;
-      box-shadow: 0 0 14px rgba(0, 245, 255, 0.5);
-    }
-    .btn-outline {
-      background: #141726;
-      color: #cbd5e1;
-      border: 1px solid #30354e;
-    }
-    .btn-outline:hover {
-      border-color: #cbd5e1;
-      color: #ffffff;
-    }
-
-    /* FOOTER (SIMPLIFIED & HIGH-VISIBILITY BUTTONS) */
-    .site-footer {
-      margin-top: 48px;
-      padding: 28px 0 24px 0;
-      border-top: 1px solid #23273c;
-      font-family: var(--font-pixel-jp);
-      color: #94a3b8;
-      position: relative;
-    }
-    .footer-layout {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 20px;
-    }
-    .footer-brand-col {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      max-width: 460px;
-    }
-    .footer-brand-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: #ffffff;
-      width: fit-content;
-      cursor: pointer;
-      user-select: none;
-      transition: transform 0.15s ease;
-    }
-    .footer-brand-link:hover {
-      transform: translateX(2px);
-    }
-    .footer-brand-name {
-      font-family: var(--font-pixel-en, 'Silkscreen', monospace);
-      font-size: 16px;
-      font-weight: 700;
-      color: #f8fafc;
-      letter-spacing: 0.6px;
-      transition: color 0.15s ease, text-shadow 0.15s ease;
-    }
-    .footer-brand-link:hover .footer-brand-name {
-      color: var(--neon-cyan);
-      text-shadow: 0 0 8px rgba(0, 245, 255, 0.5);
-    }
-    .footer-circle-desc {
-      font-size: 12px;
-      color: #8c95af;
-      line-height: 1.5;
-    }
-    .footer-copyright {
-      font-family: var(--font-mono, monospace);
-      font-size: 11px;
-      color: #64748b;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .footer-midnight-badge {
-      font-size: 10.5px;
-      color: #fbbf24;
-      background: rgba(251, 191, 36, 0.12);
-      border: 1px solid rgba(251, 191, 36, 0.3);
-      padding: 1px 7px;
-      border-radius: 4px;
-      letter-spacing: 0.5px;
-      animation: pulse-midnight 2s infinite ease-in-out;
-    }
-    @keyframes pulse-midnight {
-      0%, 100% { opacity: 0.8; }
-      50% { opacity: 1; border-color: rgba(251, 191, 36, 0.6); }
-    }
-    .footer-links {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .footer-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: #151829;
-      border: 1.5px solid #2d3450;
-      color: #cbd5e1;
-      padding: 7px 14px;
-      border-radius: 6px;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.3px;
-      transition: all 0.15s ease;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-    }
-    .footer-btn-icon {
-      font-size: 13px;
-      line-height: 1;
-    }
-    .footer-btn:hover {
-      background: #1c223a;
-      border-color: var(--neon-cyan);
-      color: #ffffff;
-      transform: translateY(-1.5px);
-      box-shadow: 0 4px 12px rgba(0, 245, 255, 0.2);
-    }
-    .footer-btn:active {
-      transform: translateY(1px);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-    }
-    .footer-btn-contact {
-      background: #181d33;
-      border-color: #3b466d;
-      color: #38bdf8;
-    }
-    .footer-btn-contact:hover {
-      background: #202747;
-      border-color: #38bdf8;
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
-    }
-    @media (max-width: 640px) {
-      .footer-layout {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 16px;
-      }
-      .footer-links {
-        width: 100%;
-        gap: 8px;
-      }
-      .footer-btn {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding: 8px 10px;
-        font-size: 12px;
-      }
-      .site-footer {
-        padding-bottom: 64px;
-      }
-    }
-
-    /* Floating Back to Top Button (8-BIT ARCADE TACTILE KEY-SWITCH) */
-    .btn-pixel-top {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      width: 46px;
-      height: 48px;
-      border-radius: 8px;
-      background: linear-gradient(180deg, #1e2338 0%, #111322 100%);
-      border: 1.5px solid #384265;
-      border-bottom: 3.5px solid #f59e0b;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 12px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 95;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(12px);
-      transition: opacity 0.25s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-    }
-    .btn-pixel-top.visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(0);
-    }
-    .btn-pixel-top:hover {
-      transform: translateY(-2px);
-      border-color: #4b5884;
-      border-bottom-color: #fbbf24;
-      background: linear-gradient(180deg, #262c47 0%, #16182c 100%);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7), 0 0 18px rgba(251, 191, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-    .btn-pixel-top:active {
-      transform: translateY(2px);
-      border-bottom-width: 1.5px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 8px rgba(245, 158, 11, 0.3);
-    }
-    .btn-pixel-top-arrow {
-      width: 14px;
-      height: 10px;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 2px;
-    }
-    .btn-pixel-top-arrow::before {
-      content: '';
-      display: block;
-      width: 7px;
-      height: 7px;
-      border-top: 2.5px solid #fbbf24;
-      border-left: 2.5px solid #fbbf24;
-      transform: rotate(45deg);
-      box-shadow: -1px -1px 3px rgba(251, 191, 36, 0.5);
-      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    .btn-pixel-top:hover .btn-pixel-top-arrow::before {
-      border-color: #ffffff;
-      box-shadow: -1px -1px 6px rgba(255, 255, 255, 0.8);
-      transform: rotate(45deg) translate(-1px, -1px);
-    }
-    .btn-pixel-top-text {
-      font-family: var(--font-pixel-en, 'Silkscreen', monospace);
-      font-size: 8px;
-      line-height: 1;
-      color: #fbbf24;
-      letter-spacing: 0.8px;
-      font-weight: 700;
-      text-shadow: 0 0 4px rgba(251, 191, 36, 0.4);
-      transition: color 0.15s ease, text-shadow 0.15s ease;
-    }
-    .btn-pixel-top:hover .btn-pixel-top-text {
-      color: #ffffff;
-      text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-    }
-    @media (max-width: 640px) {
-      .btn-pixel-top {
-        bottom: 16px;
-        right: 16px;
-        width: 40px;
-        height: 42px;
-        border-radius: 6px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 10px rgba(245, 158, 11, 0.3);
-      }
-      .btn-pixel-top-text {
-        font-size: 7px;
-        letter-spacing: 0.5px;
-      }
-    }
-
-    /* Mobile Header Layout */
-    .desktop-nav-group {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-    }
-    .mobile-header-actions {
-      display: none;
-      align-items: center;
-      gap: 8px;
-    }
-    .mobile-menu-btn {
-      background: #171a2a;
-      border: 1px solid #30354e;
-      color: #cbd5e1;
-      border-radius: 5px;
-      padding: 6px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .mobile-nav-drawer {
-      display: none;
-      background: #111422;
-      border-top: 1px solid #23283e;
-      border-bottom: 1px solid #23283e;
-      padding: 14px 18px;
-      margin-bottom: 16px;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .mobile-nav-drawer.open {
-      display: flex;
-    }
-    @media (max-width: 900px) {
-      .desktop-nav-group {
-        display: none;
-      }
-      .mobile-header-actions {
-        display: flex;
-      }
-    }
   
     /* ========================================================
        RETRO ROM CARTRIDGE & PIXEL ART STYLES (GBA / N64 AESTHETIC)
@@ -952,8 +508,8 @@
       background: radial-gradient(circle at 50% 35%, #181c2e 0%, #0a0b12 100%);
       border-bottom: 2px solid #06070a;
       box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.85);
-      min-height: 154px;
-      padding: 14px 12px 10px 12px;
+      min-height: 170px;
+      padding: 12px 12px 12px 12px;
       position: relative;
       display: flex;
       flex-direction: column;
@@ -980,16 +536,16 @@
       align-items: center;
       justify-content: center;
       width: 100%;
-      max-width: 250px;
+      max-width: 248px;
       text-decoration: none;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .cartridge-link:hover .cartridge-svg,
     .rom-cartridge-card:hover .cartridge-svg {
-      transform: translateY(-5px) scale(1.03);
+      transform: translateY(-6px) scale(1.035);
     }
     .cartridge-svg {
-      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.22s ease;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
       max-width: 100%;
       height: auto;
     }
@@ -1084,11 +640,7 @@
     .led-cyan { background: #00f5ff; box-shadow: 0 0 6px #00f5ff; }
     .led-amber { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
 
-    @media (max-width: 768px) {
-      .corner-sparkle-svg {
-        display: none !important;
-      }
-    }
+
 
   </style>
   <link rel="stylesheet" href="/assets/css/site-shell-shared.css" />
@@ -1193,15 +745,15 @@
     </nav>
 
     <!-- BREADCRUMBS BAR -->
-    <div class="page-utility-bar">
+    <div class="cn-breadcrumb-bar">
       <nav class="breadcrumbs" aria-label="パンくずリスト">
-        <ol class="breadcrumb-list">
+        <ol class="cn-breadcrumb-list">
           <li><a href="/">ホーム</a></li>
-          <li class="breadcrumb-sep">&gt;</li>
-          <li class="breadcrumb-current" aria-current="page">ミニゲーム広場</li>
+          <li class="cn-breadcrumb-sep" aria-hidden="true">›</li>
+          <li class="cn-breadcrumb-current" aria-current="page">ミニゲーム広場</li>
         </ol>
       </nav>
-      <div style="font-family: var(--font-pixel-en); font-size: 11px; color: var(--neon-cyan);">
+      <div class="cn-breadcrumb-meta">
         ALL 9 GAMES // PLAY FREE IN BROWSER
       </div>
     </div>
@@ -1223,13 +775,13 @@
     <!-- FILTER TABS BAR -->
     <div class="filter-tabs-container" role="toolbar" aria-label="ゲーム絞り込み">
       <div class="filter-tabs">
-        <button type="button" class="filter-tab-btn active" data-filter="all">
+        <button type="button" class="filter-tab-btn active" data-filter="all" aria-pressed="true">
           すべて <span class="filter-count-badge">9</span>
         </button>
-        <button type="button" class="filter-tab-btn" data-filter="mobile">
+        <button type="button" class="filter-tab-btn" data-filter="mobile" aria-pressed="false">
           📱 スマホ最適 <span class="filter-count-badge">7</span>
         </button>
-        <button type="button" class="filter-tab-btn" data-filter="pc">
+        <button type="button" class="filter-tab-btn" data-filter="pc" aria-pressed="false">
           🖱️ PC推奨 <span class="filter-count-badge">2</span>
         </button>
       </div>
@@ -1254,67 +806,7 @@
             <span class="slot-device-tag">📱 スマホ最適 (PC対応)</span>
           </div>
           <a href="/kanji-slicer/" class="cartridge-link image-link js-play-sfx" aria-label="漢字スライサー・マージを遊ぶ">
-            <img src="/assets/images/kanji_slicer_thumbnail.png" alt="漢字スライサー・マージ サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(235, 24, 153, 0.55));">
-  <rect x="18" y="6" width="158" height="10" fill="#ff4db8"/>
-  <rect x="14" y="10" width="166" height="68" fill="#e61994"/>
-  <rect x="10" y="16" width="4" height="4" fill="#c4127d"/>
-  <rect x="10" y="22" width="4" height="4" fill="#c4127d"/>
-  <rect x="10" y="28" width="4" height="4" fill="#c4127d"/>
-  <rect x="10" y="34" width="4" height="4" fill="#c4127d"/>
-  <rect x="180" y="16" width="4" height="4" fill="#c4127d"/>
-  <rect x="180" y="22" width="4" height="4" fill="#c4127d"/>
-  <rect x="180" y="28" width="4" height="4" fill="#c4127d"/>
-  <rect x="180" y="34" width="4" height="4" fill="#c4127d"/>
-  <rect x="24" y="78" width="146" height="19" fill="#d11385"/>
-  <rect x="24" y="94" width="146" height="3" fill="#ff5cc2"/>
-  <rect x="22" y="8" width="150" height="3" fill="#ff99d6"/>
-  <rect x="28" y="17" width="138" height="58" fill="#1a1033" stroke="#3c1b5c" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#00f5ff"/>
-  <rect x="33" y="26" width="8" height="2" fill="#ff4db8"/>
-  <text x="50" y="30" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="13" letter-spacing="0.5">KANJI SLICER</text>
-  <rect x="48" y="34" width="96" height="38" fill="#120a28"/>
-  <rect x="48" y="66" width="96" height="6" fill="#1e113d"/>
-  <rect x="48" y="66" width="96" height="1" fill="#4c1d95"/>
-  <rect x="53" y="35" width="8" height="31" fill="#231247"/>
-  <rect x="131" y="35" width="8" height="31" fill="#231247"/>
-  <rect x="61" y="39" width="22" height="11" fill="#2e1a5e" stroke="#00f5ff" stroke-width="1"/>
-  <rect x="65" y="42" width="14" height="2" fill="#e0f2fe"/>
-  <rect x="71" y="40" width="2" height="8" fill="#00f5ff"/>
-  <rect x="66" y="46" width="5" height="2" fill="#67e8f9"/>
-  <rect x="73" y="46" width="5" height="2" fill="#67e8f9"/>
-  <rect x="64" y="53" width="22" height="11" fill="#2e1a5e" stroke="#ff4db8" stroke-width="1"/>
-  <rect x="68" y="55" width="14" height="2" fill="#fbcfe8"/>
-  <rect x="74" y="54" width="2" height="8" fill="#ff4db8"/>
-  <rect x="69" y="59" width="4" height="3" fill="#f472b6"/>
-  <rect x="77" y="59" width="4" height="3" fill="#f472b6"/>
-  <rect x="114" y="43" width="10" height="3" fill="#ff00a0"/>
-  <rect x="121" y="40" width="9" height="3" fill="#ff4db8"/>
-  <rect x="127" y="38" width="6" height="2" fill="#f472b6"/>
-  <rect x="103" y="41" width="10" height="9" fill="#090d16"/>
-  <rect x="104" y="40" width="8" height="2" fill="#1e293b"/>
-  <rect x="104" y="44" width="6" height="2" fill="#00f5ff"/>
-  <rect x="105" y="44" width="2" height="2" fill="#ffffff"/>
-  <polygon points="99,50 116,50 119,64 96,64" fill="#111827"/>
-  <polygon points="102,52 113,52 115,62 100,62" fill="#1e3a5f"/>
-  <rect x="105" y="52" width="4" height="10" fill="#00f5ff" opacity="0.35"/>
-  <rect x="97" y="63" width="5" height="7" fill="#090d16"/>
-  <rect x="112" y="63" width="5" height="7" fill="#090d16"/>
-  <polygon points="52,61 128,36 131,40 55,65" fill="#00f5ff" opacity="0.45"/>
-  <polygon points="54,60 126,37 128,39 56,62" fill="#ffffff"/>
-  <rect x="59" y="52" width="2" height="2" fill="#ff00a0"/>
-  <rect x="74" y="49" width="3" height="3" fill="#ffffff"/>
-  <rect x="86" y="43" width="2" height="2" fill="#00f5ff"/>
-  <rect x="91" y="52" width="2" height="2" fill="#ff4db8"/>
-  <rect x="33" y="55" width="13" height="15" fill="#2a1847"/>
-  <rect x="35" y="57" width="3" height="3" fill="#ff4db8"/>
-  <rect x="40" y="57" width="4" height="3" fill="#00f5ff"/>
-  <rect x="35" y="62" width="5" height="2" fill="#ffffff"/>
-  <rect x="41" y="62" width="3" height="5" fill="#ff4db8"/>
-  <rect x="35" y="66" width="4" height="3" fill="#00f5ff"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -1361,62 +853,7 @@
             <span class="slot-device-tag tag-pc">🖱️ PC推奨 (マウス最適)</span>
           </div>
           <a href="/lumen-mirror/" class="cartridge-link image-link js-play-sfx" aria-label="LUMEN_MIRRORを遊ぶ">
-            <img src="/assets/images/lumen_mirror_thumbnail.png" alt="LUMEN_MIRROR サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(0, 245, 255, 0.45));">
-  <rect x="18" y="6" width="158" height="10" fill="#67e8f9"/>
-  <rect x="14" y="10" width="166" height="68" fill="#14d2eb"/>
-  <rect x="10" y="16" width="4" height="4" fill="#0891b2"/>
-  <rect x="10" y="22" width="4" height="4" fill="#0891b2"/>
-  <rect x="10" y="28" width="4" height="4" fill="#0891b2"/>
-  <rect x="10" y="34" width="4" height="4" fill="#0891b2"/>
-  <rect x="180" y="16" width="4" height="4" fill="#0891b2"/>
-  <rect x="180" y="22" width="4" height="4" fill="#0891b2"/>
-  <rect x="180" y="28" width="4" height="4" fill="#0891b2"/>
-  <rect x="180" y="34" width="4" height="4" fill="#0891b2"/>
-  <rect x="24" y="78" width="146" height="19" fill="#0cb8d4"/>
-  <rect x="24" y="94" width="146" height="3" fill="#a5f3fc"/>
-  <rect x="22" y="8" width="150" height="3" fill="#cffafe"/>
-  <rect x="28" y="17" width="138" height="58" fill="#102136" stroke="#1e3a5f" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#00f5ff"/>
-  <rect x="33" y="26" width="8" height="2" fill="#67e8f9"/>
-  <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="12.5" letter-spacing="0.4">LUMEN MIRROR</text>
-  <rect x="48" y="34" width="96" height="38" fill="#091526"/>
-  <rect x="64" y="42" width="2" height="2" fill="#1e3a5f"/>
-  <rect x="96" y="42" width="2" height="2" fill="#1e3a5f"/>
-  <rect x="64" y="60" width="2" height="2" fill="#1e3a5f"/>
-  <rect x="112" y="60" width="2" height="2" fill="#1e3a5f"/>
-  <rect x="88" y="51" width="14" height="14" fill="#162a45" stroke="#294870" stroke-width="1"/>
-  <rect x="50" y="55" width="10" height="10" fill="#334155"/>
-  <rect x="52" y="57" width="6" height="6" fill="#1e293b"/>
-  <rect x="58" y="58" width="4" height="4" fill="#00f5ff"/>
-  <rect x="60" y="58" width="20" height="4" fill="#00f5ff" opacity="0.35"/>
-  <rect x="76" y="41" width="4" height="20" fill="#00f5ff" opacity="0.35"/>
-  <rect x="76" y="40" width="34" height="4" fill="#00f5ff" opacity="0.35"/>
-  <polygon points="108,41 128,53 126,56 106,44" fill="#00f5ff" opacity="0.35"/>
-  <rect x="60" y="59" width="19" height="2" fill="#ffffff"/>
-  <rect x="77" y="42" width="2" height="19" fill="#ffffff"/>
-  <rect x="77" y="41" width="32" height="2" fill="#ffffff"/>
-  <polygon points="108,41 127,53 126,55 107,43" fill="#ffffff"/>
-  <polygon points="73,64 82,55 84,57 75,66" fill="#e2e8f0"/>
-  <polygon points="74,63 81,56 82,57 75,64" fill="#67e8f9"/>
-  <polygon points="73,46 82,37 84,39 75,48" fill="#e2e8f0"/>
-  <polygon points="74,45 81,38 82,39 75,46" fill="#67e8f9"/>
-  <polygon points="104,37 113,46 111,48 102,39" fill="#e2e8f0"/>
-  <polygon points="105,38 112,45 111,46 104,39" fill="#67e8f9"/>
-  <polygon points="128,45 137,55 128,65 119,55" fill="#ff4db8" opacity="0.4"/>
-  <polygon points="128,47 135,55 128,63 121,55" fill="#00f5ff"/>
-  <polygon points="128,50 132,55 128,60 124,55" fill="#ffffff"/>
-  <rect x="127" y="42" width="2" height="2" fill="#ffffff"/>
-  <rect x="138" y="54" width="2" height="2" fill="#67e8f9"/>
-  <rect x="127" y="66" width="2" height="2" fill="#ff4db8"/>
-  <rect x="33" y="55" width="13" height="15" fill="#17334f"/>
-  <rect x="35" y="57" width="3" height="3" fill="#67e8f9"/>
-  <rect x="40" y="57" width="4" height="3" fill="#38bdf8"/>
-  <rect x="35" y="62" width="9" height="2" fill="#cffafe"/>
-  <rect x="35" y="66" width="5" height="3" fill="#00f5ff"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -1463,49 +900,7 @@
             <span class="slot-device-tag">📱 スマホ最適 (PC対応)</span>
           </div>
           <a href="/mikiri-issen/" class="cartridge-link image-link js-play-sfx" aria-label="みきり一閃を遊ぶ">
-            <img src="/assets/images/mikiri_issen_thumbnail_1779165128314.png" alt="みきり一閃 サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(245, 158, 11, 0.45));">
-  <rect x="18" y="6" width="158" height="10" fill="#fcd34d"/>
-  <rect x="14" y="10" width="166" height="68" fill="#f59e0b"/>
-  <rect x="10" y="16" width="4" height="4" fill="#b45309"/>
-  <rect x="10" y="22" width="4" height="4" fill="#b45309"/>
-  <rect x="10" y="28" width="4" height="4" fill="#b45309"/>
-  <rect x="10" y="34" width="4" height="4" fill="#b45309"/>
-  <rect x="180" y="16" width="4" height="4" fill="#b45309"/>
-  <rect x="180" y="22" width="4" height="4" fill="#b45309"/>
-  <rect x="180" y="28" width="4" height="4" fill="#b45309"/>
-  <rect x="180" y="34" width="4" height="4" fill="#b45309"/>
-  <rect x="24" y="78" width="146" height="19" fill="#d97706"/>
-  <rect x="24" y="94" width="146" height="3" fill="#fef3c7"/>
-  <rect x="22" y="8" width="150" height="3" fill="#fef08a"/>
-  <rect x="28" y="17" width="138" height="58" fill="#2d170b" stroke="#78350f" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#fbbf24"/>
-  <rect x="33" y="26" width="8" height="2" fill="#f59e0b"/>
-  <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="13" letter-spacing="0.5">MIKIRI ISSEN</text>
-  <rect x="48" y="34" width="96" height="38" fill="#1c0f06"/>
-  <!-- Sunset Moon & Skyline -->
-  <circle cx="96" cy="48" r="16" fill="#fef08a" opacity="0.3"/>
-  <circle cx="96" cy="48" r="12" fill="#fef08a" opacity="0.6"/>
-  <rect x="48" y="64" width="96" height="8" fill="#0f0703"/>
-  <!-- Samurai Ready & Slashing Blade -->
-  <rect x="58" y="52" width="8" height="14" fill="#0f172a"/>
-  <rect x="60" y="47" width="5" height="5" fill="#f8fafc"/>
-  <rect x="126" y="52" width="8" height="14" fill="#0f172a"/>
-  <rect x="127" y="47" width="5" height="5" fill="#f8fafc"/>
-  <!-- Warning Flash Sign (!) -->
-  <rect x="94" y="36" width="4" height="9" fill="#ef4444"/>
-  <rect x="94" y="47" width="4" height="3" fill="#ef4444"/>
-  <!-- Diagonal Slash Curve -->
-  <polygon points="56,66 136,41 138,44 58,69" fill="#fbbf24" opacity="0.5"/>
-  <polygon points="58,65 134,42 136,43 60,67" fill="#ffffff"/>
-  <rect x="33" y="55" width="13" height="15" fill="#451a03"/>
-  <rect x="35" y="57" width="3" height="3" fill="#fbbf24"/>
-  <rect x="40" y="57" width="4" height="3" fill="#f59e0b"/>
-  <rect x="35" y="62" width="9" height="2" fill="#fef08a"/>
-  <rect x="35" y="66" width="5" height="3" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -1552,68 +947,7 @@
             <span class="slot-device-tag">📱 スマホ最適 (PC対応)</span>
           </div>
           <a href="/girigiri-brake/" class="cartridge-link image-link js-play-sfx" aria-label="ギリギリ・ブレーキ！を遊ぶ">
-            <img src="/assets/images/girigiri_brake_thumbnail_1779165077904.png" alt="ギリギリ・ブレーキ！ サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(239, 68, 68, 0.45));">
-  <rect x="18" y="6" width="158" height="10" fill="#f87171"/>
-  <rect x="14" y="10" width="166" height="68" fill="#ef4444"/>
-  <rect x="10" y="16" width="4" height="4" fill="#b91c1c"/>
-  <rect x="10" y="22" width="4" height="4" fill="#b91c1c"/>
-  <rect x="10" y="28" width="4" height="4" fill="#b91c1c"/>
-  <rect x="10" y="34" width="4" height="4" fill="#b91c1c"/>
-  <rect x="180" y="16" width="4" height="4" fill="#b91c1c"/>
-  <rect x="180" y="22" width="4" height="4" fill="#b91c1c"/>
-  <rect x="180" y="28" width="4" height="4" fill="#b91c1c"/>
-  <rect x="180" y="34" width="4" height="4" fill="#b91c1c"/>
-  <rect x="24" y="78" width="146" height="19" fill="#dc2626"/>
-  <rect x="24" y="94" width="146" height="3" fill="#fee2e2"/>
-  <rect x="22" y="8" width="150" height="3" fill="#fca5a5"/>
-  <rect x="28" y="17" width="138" height="58" fill="#180b12" stroke="#4c0519" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#00f5ff"/>
-  <rect x="33" y="26" width="8" height="2" fill="#ef4444"/>
-  <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="12" letter-spacing="0.4">GIRIGIRI BRAKE</text>
-  <!-- Pixel Artwork Canvas: Night Highway & Sudden Drift Stop -->
-  <rect x="48" y="34" width="96" height="38" fill="#090d18"/>
-  <!-- Distant City Skyline Dots -->
-  <rect x="52" y="37" width="6" height="13" fill="#1e293b"/>
-  <rect x="62" y="39" width="8" height="11" fill="#1e293b"/>
-  <rect x="74" y="36" width="7" height="14" fill="#1e293b"/>
-  <rect x="54" y="39" width="2" height="2" fill="#00f5ff"/>
-  <rect x="65" y="41" width="2" height="2" fill="#ff2a85"/>
-  <rect x="76" y="38" width="2" height="2" fill="#fef08a"/>
-  <!-- Highway Roadway & Cliff Edge -->
-  <rect x="48" y="50" width="96" height="22" fill="#1e2433"/>
-  <rect x="48" y="60" width="16" height="2" fill="#ffffff" opacity="0.6"/>
-  <rect x="70" y="60" width="16" height="2" fill="#ffffff" opacity="0.6"/>
-  <!-- Danger Cliff Stop Line (Yellow/Black Checker) -->
-  <rect x="126" y="50" width="18" height="22" fill="#07090e"/>
-  <rect x="123" y="50" width="3" height="22" fill="#eab308"/>
-  <rect x="123" y="53" width="3" height="3" fill="#000000"/>
-  <rect x="123" y="59" width="3" height="3" fill="#000000"/>
-  <rect x="123" y="65" width="3" height="3" fill="#000000"/>
-  <!-- Warning Barricade Post -->
-  <rect x="127" y="44" width="4" height="10" fill="#ef4444"/>
-  <rect x="127" y="47" width="4" height="3" fill="#ffffff"/>
-  <!-- Red Sports Car Sliding to a Halt -->
-  <rect x="94" y="54" width="26" height="8" fill="#dc2626"/>
-  <rect x="99" y="50" width="14" height="5" fill="#1e293b"/>
-  <rect x="101" y="51" width="10" height="3" fill="#67e8f9"/>
-  <!-- Wheels -->
-  <rect x="97" y="61" width="5" height="4" fill="#090d16"/>
-  <rect x="113" y="61" width="5" height="4" fill="#090d16"/>
-  <rect x="120" y="55" width="2" height="2" fill="#00f5ff"/>
-  <!-- White Tire Smoke & Skid Marks -->
-  <rect x="83" y="62" width="14" height="2" fill="#090d16"/>
-  <rect x="88" y="56" width="6" height="5" fill="#f8fafc" opacity="0.8"/>
-  <rect x="82" y="58" width="5" height="4" fill="#cbd5e1" opacity="0.6"/>
-  <rect x="76" y="60" width="4" height="3" fill="#94a3b8" opacity="0.4"/>
-  <rect x="33" y="55" width="13" height="15" fill="#3b0716"/>
-  <rect x="35" y="57" width="3" height="3" fill="#f87171"/>
-  <rect x="40" y="57" width="4" height="3" fill="#ef4444"/>
-  <rect x="35" y="62" width="9" height="2" fill="#fee2e2"/>
-  <rect x="35" y="66" width="5" height="3" fill="#dc2626"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -1660,55 +994,7 @@
             <span class="slot-device-tag">📱 スマホ最適 (PC対応)</span>
           </div>
           <a href="/blackhole-sweeper/" class="cartridge-link image-link js-play-sfx" aria-label="ブラックホール・スイーパーを遊ぶ">
-            <img src="/assets/images/blackhole_sweeper_thumbnail_1779194532152.png" alt="ブラックホール・スイーパー サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(168, 85, 247, 0.45));">
-  <rect x="18" y="6" width="158" height="10" fill="#c084fc"/>
-  <rect x="14" y="10" width="166" height="68" fill="#9333ea"/>
-  <rect x="10" y="16" width="4" height="4" fill="#6b21a8"/>
-  <rect x="10" y="22" width="4" height="4" fill="#6b21a8"/>
-  <rect x="10" y="28" width="4" height="4" fill="#6b21a8"/>
-  <rect x="10" y="34" width="4" height="4" fill="#6b21a8"/>
-  <rect x="180" y="16" width="4" height="4" fill="#6b21a8"/>
-  <rect x="180" y="22" width="4" height="4" fill="#6b21a8"/>
-  <rect x="180" y="28" width="4" height="4" fill="#6b21a8"/>
-  <rect x="180" y="34" width="4" height="4" fill="#6b21a8"/>
-  <rect x="24" y="78" width="146" height="19" fill="#7e22ce"/>
-  <rect x="24" y="94" width="146" height="3" fill="#f3e8ff"/>
-  <rect x="22" y="8" width="150" height="3" fill="#e9d5ff"/>
-  <rect x="28" y="17" width="138" height="58" fill="#140a26" stroke="#3b1366" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#c084fc"/>
-  <rect x="33" y="26" width="8" height="2" fill="#00f5ff"/>
-  <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="11.5" letter-spacing="0.3">BLACKHOLE SWEEPER</text>
-  <!-- Pixel Artwork: Cosmic Void, Blackhole Singularity & Sweep Trail -->
-  <rect x="48" y="34" width="96" height="38" fill="#080314"/>
-  <!-- Stars -->
-  <rect x="52" y="38" width="1" height="1" fill="#ffffff"/>
-  <rect x="70" y="40" width="2" height="2" fill="#c084fc"/>
-  <rect x="136" y="37" width="1" height="1" fill="#ffffff"/>
-  <rect x="56" y="65" width="2" height="2" fill="#38bdf8"/>
-  <rect x="130" y="66" width="1" height="1" fill="#ffffff"/>
-  <!-- Cyan Sweeper Laser Loop / Lasso Line -->
-  <polygon points="56,46 92,36 128,45 132,60 98,68 60,63" fill="none" stroke="#00f5ff" stroke-width="2" opacity="0.6"/>
-  <polygon points="58,47 92,38 126,46 130,59 97,66 62,62" fill="none" stroke="#ffffff" stroke-width="1"/>
-  <!-- Swirling Purple Blackhole Core -->
-  <ellipse cx="96" cy="52" rx="14" ry="11" fill="#a855f7" opacity="0.5"/>
-  <ellipse cx="96" cy="52" rx="10" ry="8" fill="#6b21a8"/>
-  <ellipse cx="96" cy="52" rx="6" ry="5" fill="#000000"/>
-  <rect x="95" y="51" width="2" height="2" fill="#ffffff"/>
-  <!-- Pixel Bug Creatures Being Sucked In -->
-  <rect x="73" y="47" width="5" height="5" fill="#22c55e"/>
-  <rect x="74" y="48" width="1" height="1" fill="#ffffff"/>
-  <rect x="115" y="55" width="6" height="5" fill="#ec4899"/>
-  <rect x="116" y="56" width="1" height="1" fill="#ffffff"/>
-  <rect x="88" y="61" width="4" height="4" fill="#eab308"/>
-  <rect x="33" y="55" width="13" height="15" fill="#2b0e4a"/>
-  <rect x="35" y="57" width="3" height="3" fill="#c084fc"/>
-  <rect x="40" y="57" width="4" height="3" fill="#a855f7"/>
-  <rect x="35" y="62" width="9" height="2" fill="#f3e8ff"/>
-  <rect x="35" y="66" width="5" height="3" fill="#00f5ff"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -1755,67 +1041,7 @@
             <span class="slot-device-tag">📱 スマホ最適 (PC対応)</span>
           </div>
           <a href="/sorting-factory/" class="cartridge-link image-link js-play-sfx" aria-label="超絶！仕分け工場を遊ぶ">
-            <img src="/assets/images/sorting_factory_thumbnail_1779165097756.png" alt="超絶！仕分け工場 サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(234, 179, 8, 0.45));">
-  <rect x="18" y="6" width="158" height="10" fill="#fde047"/>
-  <rect x="14" y="10" width="166" height="68" fill="#eab308"/>
-  <rect x="10" y="16" width="4" height="4" fill="#a16207"/>
-  <rect x="10" y="22" width="4" height="4" fill="#a16207"/>
-  <rect x="10" y="28" width="4" height="4" fill="#a16207"/>
-  <rect x="10" y="34" width="4" height="4" fill="#a16207"/>
-  <rect x="180" y="16" width="4" height="4" fill="#a16207"/>
-  <rect x="180" y="22" width="4" height="4" fill="#a16207"/>
-  <rect x="180" y="28" width="4" height="4" fill="#a16207"/>
-  <rect x="180" y="34" width="4" height="4" fill="#a16207"/>
-  <rect x="24" y="78" width="146" height="19" fill="#ca8a04"/>
-  <rect x="24" y="94" width="146" height="3" fill="#fef9c3"/>
-  <rect x="22" y="8" width="150" height="3" fill="#fef08a"/>
-  <rect x="28" y="17" width="138" height="58" fill="#1c190a" stroke="#4a3e0b" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#fde047"/>
-  <rect x="33" y="26" width="8" height="2" fill="#f97316"/>
-  <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="12" letter-spacing="0.4">SORTING FACTORY</text>
-  <!-- Pixel Artwork: Conveyor Belt, Sorting Arm, Boxes -->
-  <rect x="48" y="34" width="96" height="38" fill="#11131a"/>
-  <!-- Factory Background Wall & Pipes -->
-  <rect x="48" y="37" width="96" height="3" fill="#334155"/>
-  <rect x="62" y="34" width="4" height="12" fill="#475569"/>
-  <rect x="124" y="34" width="4" height="12" fill="#475569"/>
-  <!-- Dual Conveyor Belts -->
-  <rect x="52" y="55" width="88" height="6" fill="#1e293b"/>
-  <rect x="54" y="57" width="4" height="2" fill="#f8fafc"/>
-  <rect x="66" y="57" width="4" height="2" fill="#f8fafc"/>
-  <rect x="78" y="57" width="4" height="2" fill="#f8fafc"/>
-  <rect x="90" y="57" width="4" height="2" fill="#f8fafc"/>
-  <rect x="102" y="57" width="4" height="2" fill="#f8fafc"/>
-  <rect x="114" y="57" width="4" height="2" fill="#f8fafc"/>
-  <rect x="126" y="57" width="4" height="2" fill="#f8fafc"/>
-  <!-- Left Container: Blue Box [OK] -->
-  <rect x="54" y="62" width="16" height="9" fill="#1d4ed8"/>
-  <rect x="56" y="64" width="12" height="2" fill="#60a5fa"/>
-  <!-- Right Container: Red Box [NG] -->
-  <rect x="122" y="62" width="16" height="9" fill="#b91c1c"/>
-  <rect x="124" y="64" width="12" height="2" fill="#f87171"/>
-  <!-- Items Falling & Being Sorted -->
-  <!-- Blue Gear -->
-  <rect x="72" y="48" width="7" height="7" fill="#38bdf8"/>
-  <rect x="74" y="50" width="3" height="3" fill="#ffffff"/>
-  <!-- Red Bomb with Spark -->
-  <circle cx="112" cy="51" r="4" fill="#ef4444"/>
-  <rect x="114" y="45" width="2" height="3" fill="#ca8a04"/>
-  <rect x="115" y="44" width="2" height="2" fill="#fde047"/>
-  <!-- Central Robotic Sorting Arm -->
-  <rect x="93" y="38" width="6" height="8" fill="#eab308"/>
-  <rect x="90" y="45" width="12" height="3" fill="#fde047"/>
-  <rect x="88" y="47" width="3" height="5" fill="#ca8a04"/>
-  <rect x="101" y="47" width="3" height="5" fill="#ca8a04"/>
-  <rect x="33" y="55" width="13" height="15" fill="#362905"/>
-  <rect x="35" y="57" width="3" height="3" fill="#fde047"/>
-  <rect x="40" y="57" width="4" height="3" fill="#f59e0b"/>
-  <rect x="35" y="62" width="9" height="2" fill="#fef9c3"/>
-  <rect x="35" y="66" width="5" height="3" fill="#ca8a04"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -1862,62 +1088,7 @@
             <span class="slot-device-tag">📱 スマホ最適 (PC対応)</span>
           </div>
           <a href="/stealth-slacker/" class="cartridge-link image-link js-play-sfx" aria-label="限界！ステルスサボタージュを遊ぶ">
-            <img src="/assets/images/stealth_slacker_thumbnail_1779165112569.png" alt="限界！ステルスサボタージュ サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(244, 63, 94, 0.45));">
-  <rect x="18" y="6" width="158" height="10" fill="#fb7185"/>
-  <rect x="14" y="10" width="166" height="68" fill="#f43f5e"/>
-  <rect x="10" y="16" width="4" height="4" fill="#be123c"/>
-  <rect x="10" y="22" width="4" height="4" fill="#be123c"/>
-  <rect x="10" y="28" width="4" height="4" fill="#be123c"/>
-  <rect x="10" y="34" width="4" height="4" fill="#be123c"/>
-  <rect x="180" y="16" width="4" height="4" fill="#be123c"/>
-  <rect x="180" y="22" width="4" height="4" fill="#be123c"/>
-  <rect x="180" y="28" width="4" height="4" fill="#be123c"/>
-  <rect x="180" y="34" width="4" height="4" fill="#be123c"/>
-  <rect x="24" y="78" width="146" height="19" fill="#e11d48"/>
-  <rect x="24" y="94" width="146" height="3" fill="#ffe4e6"/>
-  <rect x="22" y="8" width="150" height="3" fill="#fecdd3"/>
-  <rect x="28" y="17" width="138" height="58" fill="#1c0a13" stroke="#4c0519" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#fb7185"/>
-  <rect x="33" y="26" width="8" height="2" fill="#00f5ff"/>
-  <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="11.5" letter-spacing="0.3">STEALTH SLACKER</text>
-  <!-- Pixel Artwork: Office Slacking vs Boss Looking Back (!) -->
-  <rect x="48" y="34" width="96" height="38" fill="#0f111a"/>
-  <!-- Office Partition & Desk -->
-  <rect x="48" y="44" width="38" height="28" fill="#1e2436"/>
-  <rect x="52" y="56" width="34" height="16" fill="#334155"/>
-  <rect x="55" y="50" width="10" height="6" fill="#0f172a"/>
-  <rect x="56" y="51" width="8" height="4" fill="#38bdf8"/>
-  <!-- Slacking Employee (Left) Playing Phone under Desk -->
-  <rect x="68" y="48" width="8" height="8" fill="#f87171"/>
-  <rect x="67" y="56" width="10" height="10" fill="#38bdf8"/>
-  <!-- Smartphone with Glow -->
-  <rect x="63" y="58" width="4" height="6" fill="#00f5ff"/>
-  <rect x="64" y="59" width="2" height="4" fill="#ffffff"/>
-  <!-- Stern Boss (Right) Glancing Back (!) -->
-  <rect x="110" y="45" width="12" height="10" fill="#fcd34d"/>
-  <rect x="109" y="44" width="14" height="3" fill="#0f172a"/>
-  <!-- Boss Glasses & Red Angry Eyes -->
-  <rect x="110" y="48" width="4" height="2" fill="#ffffff"/>
-  <rect x="115" y="48" width="4" height="2" fill="#ffffff"/>
-  <rect x="111" y="48" width="2" height="2" fill="#ef4444"/>
-  <rect x="116" y="48" width="2" height="2" fill="#ef4444"/>
-  <!-- Boss Suit -->
-  <rect x="107" y="55" width="18" height="17" fill="#1e293b"/>
-  <rect x="114" y="55" width="4" height="9" fill="#ef4444"/>
-  <!-- Warning (!) Sign over Boss -->
-  <rect x="127" y="37" width="5" height="11" fill="#ef4444"/>
-  <rect x="127" y="50" width="5" height="3" fill="#ef4444"/>
-  <!-- Cold Sweat Drops on Slacker -->
-  <rect x="78" y="46" width="2" height="3" fill="#38bdf8"/>
-  <rect x="33" y="55" width="13" height="15" fill="#3d0a1b"/>
-  <rect x="35" y="57" width="3" height="3" fill="#fb7185"/>
-  <rect x="40" y="57" width="4" height="3" fill="#f43f5e"/>
-  <rect x="35" y="62" width="9" height="2" fill="#ffe4e6"/>
-  <rect x="35" y="66" width="5" height="3" fill="#00f5ff"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -1964,68 +1135,7 @@
             <span class="slot-device-tag tag-pc">🖱️ PC推奨 (マウス・タップ対応)</span>
           </div>
           <a href="/wall-jumper/" class="cartridge-link image-link js-play-sfx" aria-label="ウォールジャンパーを遊ぶ">
-            <img src="/assets/images/wall_jumper_thumbnail_1779165143429.png" alt="ウォールジャンパー サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(220, 38, 38, 0.45));">
-  <rect x="18" y="6" width="158" height="10" fill="#fca5a5"/>
-  <rect x="14" y="10" width="166" height="68" fill="#dc2626"/>
-  <rect x="10" y="16" width="4" height="4" fill="#991b1b"/>
-  <rect x="10" y="22" width="4" height="4" fill="#991b1b"/>
-  <rect x="10" y="28" width="4" height="4" fill="#991b1b"/>
-  <rect x="10" y="34" width="4" height="4" fill="#991b1b"/>
-  <rect x="180" y="16" width="4" height="4" fill="#991b1b"/>
-  <rect x="180" y="22" width="4" height="4" fill="#991b1b"/>
-  <rect x="180" y="28" width="4" height="4" fill="#991b1b"/>
-  <rect x="180" y="34" width="4" height="4" fill="#991b1b"/>
-  <rect x="24" y="78" width="146" height="19" fill="#b91c1c"/>
-  <rect x="24" y="94" width="146" height="3" fill="#fee2e2"/>
-  <rect x="22" y="8" width="150" height="3" fill="#fecaca"/>
-  <rect x="28" y="17" width="138" height="58" fill="#180a0a" stroke="#450a0a" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#fca5a5"/>
-  <rect x="33" y="26" width="8" height="2" fill="#ef4444"/>
-  <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="12.5" letter-spacing="0.4">WALL JUMPER</text>
-  <!-- Pixel Artwork: Vertical Shaft, Wall Kicking Red Ninja & Spikes -->
-  <rect x="48" y="34" width="96" height="38" fill="#0d0f17"/>
-  <!-- Left Wall Blocks -->
-  <rect x="48" y="34" width="14" height="38" fill="#1e293b"/>
-  <rect x="48" y="44" width="14" height="1" fill="#334155"/>
-  <rect x="48" y="56" width="14" height="1" fill="#334155"/>
-  <!-- Right Wall Blocks -->
-  <rect x="130" y="34" width="14" height="38" fill="#1e293b"/>
-  <rect x="130" y="40" width="14" height="1" fill="#334155"/>
-  <rect x="130" y="52" width="14" height="1" fill="#334155"/>
-  <!-- Bottom Hazard Spikes -->
-  <polygon points="62,72 65,66 68,72" fill="#ef4444"/>
-  <polygon points="68,72 71,66 74,72" fill="#ef4444"/>
-  <polygon points="74,72 77,66 80,72" fill="#ef4444"/>
-  <polygon points="80,72 83,66 86,72" fill="#ef4444"/>
-  <polygon points="86,72 89,66 92,72" fill="#ef4444"/>
-  <polygon points="92,72 95,66 98,72" fill="#ef4444"/>
-  <polygon points="98,72 101,66 104,72" fill="#ef4444"/>
-  <polygon points="104,72 107,66 110,72" fill="#ef4444"/>
-  <polygon points="110,72 113,66 116,72" fill="#ef4444"/>
-  <polygon points="116,72 119,66 122,72" fill="#ef4444"/>
-  <polygon points="122,72 125,66 128,72" fill="#ef4444"/>
-  <!-- Wall Kicking Red Acrobat (Mid-Air Triangle Jump) -->
-  <rect x="88" y="44" width="10" height="12" fill="#ef4444"/>
-  <rect x="90" y="40" width="6" height="5" fill="#f8fafc"/>
-  <rect x="91" y="42" width="4" height="2" fill="#000000"/>
-  <!-- Limbs in Kick Pose -->
-  <rect x="83" y="51" width="6" height="3" fill="#ef4444"/>
-  <rect x="97" y="42" width="6" height="3" fill="#ef4444"/>
-  <!-- Kick Impact Dust & Velocity Lines -->
-  <polygon points="62,56 70,51 68,54" fill="#ffffff" opacity="0.8"/>
-  <polygon points="62,58 74,55 70,58" fill="#fca5a5" opacity="0.6"/>
-  <!-- Golden Goal Coin at Top -->
-  <circle cx="118" cy="39" r="4" fill="#eab308"/>
-  <circle cx="118" cy="39" r="2.5" fill="#fef08a"/>
-  <rect x="33" y="55" width="13" height="15" fill="#3b0909"/>
-  <rect x="35" y="57" width="3" height="3" fill="#fca5a5"/>
-  <rect x="40" y="57" width="4" height="3" fill="#dc2626"/>
-  <rect x="35" y="62" width="9" height="2" fill="#fee2e2"/>
-  <rect x="35" y="66" width="5" height="3" fill="#b91c1c"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -2072,59 +1182,7 @@
             <span class="slot-device-tag">📱 スマホ最適 (PC対応)</span>
           </div>
           <a href="/kage-mane-dojo/" class="cartridge-link image-link js-play-sfx" aria-label="影まね道場を遊ぶ">
-            <img src="/assets/images/kage_mane_dojo_thumbnail.svg" alt="影まね道場 サムネイル" width="1" height="1" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;" loading="eager" />
-            <svg class="cartridge-svg" width="100%" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 4px 14px rgba(202, 138, 4, 0.45));">
-  <rect x="18" y="6" width="158" height="10" fill="#fef08a"/>
-  <rect x="14" y="10" width="166" height="68" fill="#ca8a04"/>
-  <rect x="10" y="16" width="4" height="4" fill="#854d0e"/>
-  <rect x="10" y="22" width="4" height="4" fill="#854d0e"/>
-  <rect x="10" y="28" width="4" height="4" fill="#854d0e"/>
-  <rect x="10" y="34" width="4" height="4" fill="#854d0e"/>
-  <rect x="180" y="16" width="4" height="4" fill="#854d0e"/>
-  <rect x="180" y="22" width="4" height="4" fill="#854d0e"/>
-  <rect x="180" y="28" width="4" height="4" fill="#854d0e"/>
-  <rect x="180" y="34" width="4" height="4" fill="#854d0e"/>
-  <rect x="24" y="78" width="146" height="19" fill="#a16207"/>
-  <rect x="24" y="94" width="146" height="3" fill="#fef9c3"/>
-  <rect x="22" y="8" width="150" height="3" fill="#fef3c7"/>
-  <rect x="28" y="17" width="138" height="58" fill="#17130a" stroke="#423414" stroke-width="2"/>
-  <rect x="33" y="22" width="12" height="2" fill="#fef08a"/>
-  <rect x="33" y="26" width="8" height="2" fill="#eab308"/>
-  <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="12.5" letter-spacing="0.4">KAGE MANE DOJO</text>
-  <!-- Pixel Artwork: Traditional Dojo Floor, Master & Disciple Stance -->
-  <rect x="48" y="34" width="96" height="38" fill="#0d111c"/>
-  <!-- Full Moon in Dojo Window -->
-  <circle cx="96" cy="45" r="14" fill="#fef08a" opacity="0.35"/>
-  <circle cx="96" cy="45" r="9" fill="#fef08a" opacity="0.8"/>
-  <!-- Shoji Screen Grids -->
-  <rect x="52" y="36" width="88" height="1" fill="#334155"/>
-  <rect x="74" y="36" width="1" height="18" fill="#334155"/>
-  <rect x="118" y="36" width="1" height="18" fill="#334155"/>
-  <!-- Wooden Tatami Dojo Floor -->
-  <rect x="48" y="58" width="96" height="14" fill="#1f2937"/>
-  <rect x="48" y="64" width="96" height="1" fill="#374151"/>
-  <!-- Sensei Silhouette (Left) - High Stance with Bokken -->
-  <rect x="68" y="47" width="8" height="12" fill="#0f172a"/>
-  <rect x="70" y="42" width="5" height="5" fill="#f8fafc"/>
-  <rect x="69" y="44" width="7" height="1" fill="#ef4444"/>
-  <!-- Master Bokken (Pointing Up-Right) -->
-  <polygon points="76,43 88,37 89,39 77,45" fill="#ca8a04"/>
-  <!-- Disciple Silhouette (Right) - Lower Guard Copy Stance -->
-  <rect x="116" y="48" width="8" height="11" fill="#1e293b"/>
-  <rect x="117" y="43" width="5" height="5" fill="#f8fafc"/>
-  <!-- Disciple Bokken (Mid Stance) -->
-  <polygon points="115,50 102,46 103,44 116,48" fill="#eab308"/>
-  <!-- Ki Energy Stream Between Swords -->
-  <rect x="91" y="41" width="8" height="2" fill="#00f5ff" opacity="0.7"/>
-  <rect x="94" y="44" width="5" height="1" fill="#ffffff"/>
-  <rect x="33" y="55" width="13" height="15" fill="#3b2d07"/>
-  <rect x="35" y="57" width="3" height="3" fill="#fef08a"/>
-  <rect x="40" y="57" width="4" height="3" fill="#eab308"/>
-  <rect x="35" y="62" width="9" height="2" fill="#fef9c3"/>
-  <rect x="35" y="66" width="5" height="3" fill="#ca8a04"/>
-  <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-  <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-</svg>
+            <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
           </a>
         </div>
 
@@ -2233,6 +1291,7 @@
   </div>
 
   <script src="/assets/js/site-shell.js" defer></script>
+  <script src="/assets/js/cartridge-art.js" defer></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
       const playSfx = (type) => {
@@ -2247,8 +1306,12 @@
           playSfx('tab');
           const target = btn.getAttribute('data-filter');
 
-          filterBtns.forEach((b) => b.classList.remove('active'));
+          filterBtns.forEach((b) => {
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed', 'false');
+          });
           btn.classList.add('active');
+          btn.setAttribute('aria-pressed', 'true');
 
           cards.forEach((card) => {
             const cat = card.getAttribute('data-category');

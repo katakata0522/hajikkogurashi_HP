@@ -70,8 +70,9 @@
   <link rel="stylesheet" href="/assets/css/tailwind.prod.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&family=Press+Start+2P&family=Share+Tech+Mono&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&family=Share+Tech+Mono&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/home-atelier.css" />
+  <link rel="stylesheet" href="/assets/css/cartridge-art.css" />
 </head>
 <body>
 
@@ -230,18 +231,14 @@
         <!-- HERO BANNER SECTION -->
         <section class="hero-frame" aria-label="Hero Banner">
           <div class="hero-inner">
-            <!-- Upgraded High-Density Pixel Art Scene Canvas (640x180 virtual pixels) -->
-            <canvas id="hero-pixel-canvas" width="640" height="180" data-camera="desk" role="img" aria-label="Corner Neighbor 深夜の屋根裏工房ドット絵シーン（タップして換気扇・デスクランプ・猫・雨窓などに触れます）"></canvas>
+            <!-- Upgraded High-Density Pixel Art Scene Canvas (Responsive: 640x180 desktop / 360x180 mobile) -->
+            <canvas id="hero-pixel-canvas" width="640" height="180" data-layout="wide" role="img" aria-label="Corner Neighbor 深夜の屋根裏工房ドット絵シーン（タップして換気扇・デスクランプ・猫・雨窓などに触れます）"></canvas>
+
+            <!-- Subtle First-Visit Interactive Hint -->
+            <div class="hero-interact-hint" id="hero-interact-hint" aria-hidden="true">✨ 猫・ランプ・棚・窓をタップできます</div>
 
             <!-- Interactive Cat Speech Bubble -->
             <div class="cat-speech-bubble" id="cat-bubble">🐾 ゴロゴロ… 世界の端っこで開発中ニャ</div>
-
-            <!-- Mobile Hero Pixel Art Camera Controls (<= 768px only) -->
-            <div class="hero-mobile-camera-bar" role="group" aria-label="ドット絵の表示エリア切替">
-              <button type="button" class="hero-cam-btn active" data-hero-cam="desk" aria-pressed="true">💻 デスク</button>
-              <button type="button" class="hero-cam-btn" data-hero-cam="skyline" aria-pressed="false">🌃 雨の夜景</button>
-              <button type="button" class="hero-cam-btn" data-hero-cam="full" aria-pressed="false">🖼️ 全体表示</button>
-            </div>
 
             <!-- Hero Callout Box (Right Side) -->
             <div class="hero-overlay-card">
@@ -251,7 +248,7 @@
               <h1 class="hero-title-jp">
                 世界の端っこでゲームを作る
               </h1>
-              <a href="#games" class="btn-enter-base" id="btn-enter-base" style="text-decoration:none; display:inline-block;" aria-label="ゲーム一覧へスクロール">ゲームを遊ぶ ▼</a>
+              <a href="#games" class="btn-enter-base" id="btn-enter-base" style="text-decoration:none;" aria-label="ゲーム一覧へスクロール">ゲームを遊ぶ ▼</a>
             </div>
           </div>
         </section>
@@ -271,10 +268,10 @@
               </p>
             </div>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:4px;">
-              <a href="/coming-soon.html" style="background:linear-gradient(135deg, #00f5ff, #0099ff); color:#08070f; font-family:var(--font-mono); font-size:11px; font-weight:bold; padding:7px 16px; border-radius:4px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 0 14px rgba(0,245,255,0.4); transition:all 0.15s;">
+              <a href="/coming-soon.html" style="background:linear-gradient(135deg, #00f5ff, #0099ff); color:#08070f; font-family:var(--font-mono); font-size:11px; font-weight:bold; padding:7px 16px; border-radius:4px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 0 14px rgba(0,245,255,0.4); transition:transform 0.15s ease, box-shadow 0.15s ease;">
                 <span>制作中ページを見る</span> ▸
               </a>
-              <a href="https://note.com/hajikkogurashi01" target="_blank" rel="noopener noreferrer" style="background:linear-gradient(135deg, rgba(44, 182, 150, 0.28), rgba(15, 60, 48, 0.6)); border:1.5px solid #2cb696; color:#ffffff; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:6.5px 15px; border-radius:4px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 0 14px rgba(44, 182, 150, 0.35); transition:all 0.15s;">
+              <a href="https://note.com/hajikkogurashi01" target="_blank" rel="noopener noreferrer" style="background:linear-gradient(135deg, rgba(44, 182, 150, 0.28), rgba(15, 60, 48, 0.6)); border:1.5px solid #2cb696; color:#ffffff; font-family:var(--font-mono); font-size:11px; font-weight:700; padding:6.5px 15px; border-radius:4px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 0 14px rgba(44, 182, 150, 0.35); transition:transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;">
                 <span style="font-size:12px;">📝</span>
                 <span>公式開発note</span>
                 <span style="color:#2cb696; font-size:12px;">↗</span>
@@ -296,7 +293,7 @@
               <div style="flex:1; height: 1px; background: #262836; margin-top: 4px;"></div>
 
               <!-- Quick Archive Button + 3 Pixel Status Squares -->
-              <button id="btn-open-archive" style="background:#151722; border:1px solid #2e3348; color:#00f5ff; font-family:var(--font-pixel-jp); font-size:10px; padding:2px 8px; border-radius:3px; cursor:pointer; transition:all 0.15s;">
+              <button id="btn-open-archive" style="background:#151722; border:1px solid #2e3348; color:#00f5ff; font-family:var(--font-pixel-jp); font-size:10px; padding:2px 8px; border-radius:3px; cursor:pointer; transition:border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;">
                 ALL 9 GAMES ▸
               </button>
               <div style="display:flex; gap: 3px; margin-top: 2px;">
@@ -326,86 +323,7 @@
                     <span>OUT</span>
                     <span>NOW</span>
                   </div>
-                  <!-- Hot Pink Famicom Cartridge SVG -->
-                  <svg class="cartridge-svg" width="194" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 0 10px rgba(235, 24, 153, 0.55));">
-                    <rect x="18" y="6" width="158" height="10" fill="#ff4db8"/>
-                    <rect x="14" y="10" width="166" height="68" fill="#e61994"/>
-                    <!-- Left & Right Ribbed Grips -->
-                    <rect x="10" y="16" width="4" height="4" fill="#c4127d"/>
-                    <rect x="10" y="22" width="4" height="4" fill="#c4127d"/>
-                    <rect x="10" y="28" width="4" height="4" fill="#c4127d"/>
-                    <rect x="10" y="34" width="4" height="4" fill="#c4127d"/>
-                    <rect x="180" y="16" width="4" height="4" fill="#c4127d"/>
-                    <rect x="180" y="22" width="4" height="4" fill="#c4127d"/>
-                    <rect x="180" y="28" width="4" height="4" fill="#c4127d"/>
-                    <rect x="180" y="34" width="4" height="4" fill="#c4127d"/>
-                    <!-- Stepped Bottom Connector Base -->
-                    <rect x="24" y="78" width="146" height="19" fill="#d11385"/>
-                    <rect x="24" y="94" width="146" height="3" fill="#ff5cc2"/>
-                    <rect x="22" y="8" width="150" height="3" fill="#ff99d6"/>
-                    <!-- Recessed Inner Label -->
-                    <rect x="28" y="17" width="138" height="58" fill="#1a1033" stroke="#3c1b5c" stroke-width="2"/>
-                    <rect x="33" y="22" width="12" height="2" fill="#00f5ff"/>
-                    <rect x="33" y="26" width="8" height="2" fill="#ff4db8"/>
-                    <text x="50" y="30" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="13" letter-spacing="0.5">KANJI SLICER</text>
-                    <!-- Label Pixel Artwork: Cyber Ninja Slicing Kanji Block -->
-                    <rect x="48" y="34" width="96" height="38" fill="#120a28"/>
-                    <!-- Subtle Cyber Dojo Grid & Pillars -->
-                    <rect x="48" y="66" width="96" height="6" fill="#1e113d"/>
-                    <rect x="48" y="66" width="96" height="1" fill="#4c1d95"/>
-                    <rect x="53" y="35" width="8" height="31" fill="#231247"/>
-                    <rect x="131" y="35" width="8" height="31" fill="#231247"/>
-                    <!-- Left: Slicable Kanji Stone Tile (Split in Two Halves by Slash!) -->
-                    <!-- Top-Left Half of Kanji Tile (shifted slightly up-left) -->
-                    <rect x="61" y="39" width="22" height="11" fill="#2e1a5e" stroke="#00f5ff" stroke-width="1"/>
-                    <!-- Pixel Kanji strokes top half -->
-                    <rect x="65" y="42" width="14" height="2" fill="#e0f2fe"/>
-                    <rect x="71" y="40" width="2" height="8" fill="#00f5ff"/>
-                    <rect x="66" y="46" width="5" height="2" fill="#67e8f9"/>
-                    <rect x="73" y="46" width="5" height="2" fill="#67e8f9"/>
-                    <!-- Bottom-Right Half of Kanji Tile (shifted slightly down-right) -->
-                    <rect x="64" y="53" width="22" height="11" fill="#2e1a5e" stroke="#ff4db8" stroke-width="1"/>
-                    <!-- Pixel Kanji strokes bottom half -->
-                    <rect x="68" y="55" width="14" height="2" fill="#fbcfe8"/>
-                    <rect x="74" y="54" width="2" height="8" fill="#ff4db8"/>
-                    <rect x="69" y="59" width="4" height="3" fill="#f472b6"/>
-                    <rect x="77" y="59" width="4" height="3" fill="#f472b6"/>
-                    <!-- Right: Cyber Ninja in Dynamic Slash Pose -->
-                    <!-- Flowing Magenta Scarf (Ninjato trail) -->
-                    <rect x="114" y="43" width="10" height="3" fill="#ff00a0"/>
-                    <rect x="121" y="40" width="9" height="3" fill="#ff4db8"/>
-                    <rect x="127" y="38" width="6" height="2" fill="#f472b6"/>
-                    <!-- Ninja Head & Hood -->
-                    <rect x="103" y="41" width="10" height="9" fill="#090d16"/>
-                    <rect x="104" y="40" width="8" height="2" fill="#1e293b"/>
-                    <!-- Glowing Cyan Visor Eye -->
-                    <rect x="104" y="44" width="6" height="2" fill="#00f5ff"/>
-                    <rect x="105" y="44" width="2" height="2" fill="#ffffff"/>
-                    <!-- Ninja Torso & Armor -->
-                    <polygon points="99,50 116,50 119,64 96,64" fill="#111827"/>
-                    <polygon points="102,52 113,52 115,62 100,62" fill="#1e3a5f"/>
-                    <rect x="105" y="52" width="4" height="10" fill="#00f5ff" opacity="0.35"/>
-                    <!-- Ninja Legs (Wide Stance) -->
-                    <rect x="97" y="63" width="5" height="7" fill="#090d16"/>
-                    <rect x="112" y="63" width="5" height="7" fill="#090d16"/>
-                    <!-- Diagonal Katana Laser Slash Cutting Through the Kanji Tile! -->
-                    <polygon points="52,61 128,36 131,40 55,65" fill="#00f5ff" opacity="0.45"/>
-                    <polygon points="54,60 126,37 128,39 56,62" fill="#ffffff"/>
-                    <!-- Impact Sparks along the cut -->
-                    <rect x="59" y="52" width="2" height="2" fill="#ff00a0"/>
-                    <rect x="74" y="49" width="3" height="3" fill="#ffffff"/>
-                    <rect x="86" y="43" width="2" height="2" fill="#00f5ff"/>
-                    <rect x="91" y="52" width="2" height="2" fill="#ff4db8"/>
-                    <!-- Left Label Mini Chip Pattern -->
-                    <rect x="33" y="55" width="13" height="15" fill="#2a1847"/>
-                    <rect x="35" y="57" width="3" height="3" fill="#ff4db8"/>
-                    <rect x="40" y="57" width="4" height="3" fill="#00f5ff"/>
-                    <rect x="35" y="62" width="5" height="2" fill="#ffffff"/>
-                    <rect x="41" y="62" width="3" height="5" fill="#ff4db8"/>
-                    <rect x="35" y="66" width="4" height="3" fill="#00f5ff"/>
-                    <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-                    <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-                  </svg>
+                  <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
                 </div>
                 <div class="well-leds">
                   <span class="cart-sub-jp">漢字スライサー・マージ</span>
@@ -414,7 +332,7 @@
                     <span class="led-pink"></span>
                   </div>
                 </div>
-                <div class="cart-lead-desc" style="font-family: var(--font-pixel-jp); font-size: 10.5px; color: #a2abbf; padding: 2px 4px 6px 4px; line-height: 1.45;">
+                <div class="cart-lead-desc" style="font-family: var(--font-pixel-jp); color: #a2abbf; padding: 2px 4px 6px 4px; line-height: 1.5;">
                   スワイプで漢字を一刀両断＆部首合体！爽快物理パズル
                 </div>
                 <div class="card-divider"></div>
@@ -431,73 +349,7 @@
                     <span style="font-size: 7.5px;">FREE</span>
                     <span>PLAY</span>
                   </div>
-                  <!-- Cyan Famicom Cartridge SVG -->
-                  <svg class="cartridge-svg" width="194" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 0 10px rgba(0, 245, 255, 0.45));">
-                    <rect x="18" y="6" width="158" height="10" fill="#67e8f9"/>
-                    <rect x="14" y="10" width="166" height="68" fill="#14d2eb"/>
-                    <rect x="10" y="16" width="4" height="4" fill="#0891b2"/>
-                    <rect x="10" y="22" width="4" height="4" fill="#0891b2"/>
-                    <rect x="10" y="28" width="4" height="4" fill="#0891b2"/>
-                    <rect x="10" y="34" width="4" height="4" fill="#0891b2"/>
-                    <rect x="180" y="16" width="4" height="4" fill="#0891b2"/>
-                    <rect x="180" y="22" width="4" height="4" fill="#0891b2"/>
-                    <rect x="180" y="28" width="4" height="4" fill="#0891b2"/>
-                    <rect x="180" y="34" width="4" height="4" fill="#0891b2"/>
-                    <rect x="24" y="78" width="146" height="19" fill="#0cb8d4"/>
-                    <rect x="24" y="94" width="146" height="3" fill="#a5f3fc"/>
-                    <rect x="22" y="8" width="150" height="3" fill="#cffafe"/>
-                    <rect x="28" y="17" width="138" height="58" fill="#102136" stroke="#1e3a5f" stroke-width="2"/>
-                    <rect x="33" y="22" width="12" height="2" fill="#00f5ff"/>
-                    <rect x="33" y="26" width="8" height="2" fill="#67e8f9"/>
-                    <text x="50" y="29" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="12.5" letter-spacing="0.4">LUMEN MIRROR</text>
-                    <!-- Label Pixel Artwork: Optical Laser Reflection & Crystal Prism -->
-                    <rect x="48" y="34" width="96" height="38" fill="#091526"/>
-                    <!-- Optical Chamber Grid Nodes -->
-                    <rect x="64" y="42" width="2" height="2" fill="#1e3a5f"/>
-                    <rect x="96" y="42" width="2" height="2" fill="#1e3a5f"/>
-                    <rect x="64" y="60" width="2" height="2" fill="#1e3a5f"/>
-                    <rect x="112" y="60" width="2" height="2" fill="#1e3a5f"/>
-                    <!-- Dark Obstacle Block in Center -->
-                    <rect x="88" y="51" width="14" height="14" fill="#162a45" stroke="#294870" stroke-width="1"/>
-                    <!-- Laser Emitter Turret (Bottom-Left) -->
-                    <rect x="50" y="55" width="10" height="10" fill="#334155"/>
-                    <rect x="52" y="57" width="6" height="6" fill="#1e293b"/>
-                    <rect x="58" y="58" width="4" height="4" fill="#00f5ff"/>
-                    <!-- Laser Beam Glow (3 bounced segments: Right -> Up -> Right -> Down-Right) -->
-                    <rect x="60" y="58" width="20" height="4" fill="#00f5ff" opacity="0.35"/>
-                    <rect x="76" y="41" width="4" height="20" fill="#00f5ff" opacity="0.35"/>
-                    <rect x="76" y="40" width="34" height="4" fill="#00f5ff" opacity="0.35"/>
-                    <polygon points="108,41 128,53 126,56 106,44" fill="#00f5ff" opacity="0.35"/>
-                    <!-- Laser Beam Crisp Core -->
-                    <rect x="60" y="59" width="19" height="2" fill="#ffffff"/>
-                    <rect x="77" y="42" width="2" height="19" fill="#ffffff"/>
-                    <rect x="77" y="41" width="32" height="2" fill="#ffffff"/>
-                    <polygon points="108,41 127,53 126,55 107,43" fill="#ffffff"/>
-                    <!-- Mirror 1 (Bottom-Left at 78,60, angled /) -->
-                    <polygon points="73,64 82,55 84,57 75,66" fill="#e2e8f0"/>
-                    <polygon points="74,63 81,56 82,57 75,64" fill="#67e8f9"/>
-                    <!-- Mirror 2 (Top-Left at 78,42, angled /) -->
-                    <polygon points="73,46 82,37 84,39 75,48" fill="#e2e8f0"/>
-                    <polygon points="74,45 81,38 82,39 75,46" fill="#67e8f9"/>
-                    <!-- Mirror 3 (Top-Right at 108,42, angled \) -->
-                    <polygon points="104,37 113,46 111,48 102,39" fill="#e2e8f0"/>
-                    <polygon points="105,38 112,45 111,46 104,39" fill="#67e8f9"/>
-                    <!-- Target Lumen Crystal Prism (Right at 128,55) -->
-                    <polygon points="128,45 137,55 128,65 119,55" fill="#ff4db8" opacity="0.4"/>
-                    <polygon points="128,47 135,55 128,63 121,55" fill="#00f5ff"/>
-                    <polygon points="128,50 132,55 128,60 124,55" fill="#ffffff"/>
-                    <!-- Sparkle Rays around Crystal -->
-                    <rect x="127" y="42" width="2" height="2" fill="#ffffff"/>
-                    <rect x="138" y="54" width="2" height="2" fill="#67e8f9"/>
-                    <rect x="127" y="66" width="2" height="2" fill="#ff4db8"/>
-                    <rect x="33" y="55" width="13" height="15" fill="#17334f"/>
-                    <rect x="35" y="57" width="3" height="3" fill="#67e8f9"/>
-                    <rect x="40" y="57" width="4" height="3" fill="#38bdf8"/>
-                    <rect x="35" y="62" width="9" height="2" fill="#cffafe"/>
-                    <rect x="35" y="66" width="5" height="3" fill="#00f5ff"/>
-                    <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-                    <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-                  </svg>
+                  <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
                 </div>
                 <div class="well-leds">
                   <span class="cart-sub-jp">LUMEN_MIRROR（ルーメン・ミラー）</span>
@@ -506,7 +358,7 @@
                     <span class="led-pink"></span>
                   </div>
                 </div>
-                <div class="cart-lead-desc" style="font-family: var(--font-pixel-jp); font-size: 10.5px; color: #a2abbf; padding: 2px 4px 6px 4px; line-height: 1.45;">
+                <div class="cart-lead-desc" style="font-family: var(--font-pixel-jp); color: #a2abbf; padding: 2px 4px 6px 4px; line-height: 1.5;">
                   鏡の角度を操り、光を水晶へ導く静謐な光学反射パズル
                 </div>
                 <div class="card-divider"></div>
@@ -523,64 +375,7 @@
                     <span style="font-size: 7.5px;">FREE</span>
                     <span>PLAY</span>
                   </div>
-                  <!-- Golden Orange Famicom Cartridge SVG -->
-                  <svg class="cartridge-svg" width="194" height="104" viewBox="0 0 194 104" shape-rendering="crispEdges" style="filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.45));">
-                    <rect x="18" y="6" width="158" height="10" fill="#fcd34d"/>
-                    <rect x="14" y="10" width="166" height="68" fill="#f59e0b"/>
-                    <rect x="10" y="16" width="4" height="4" fill="#b45309"/>
-                    <rect x="10" y="22" width="4" height="4" fill="#b45309"/>
-                    <rect x="10" y="28" width="4" height="4" fill="#b45309"/>
-                    <rect x="10" y="34" width="4" height="4" fill="#b45309"/>
-                    <rect x="180" y="16" width="4" height="4" fill="#b45309"/>
-                    <rect x="180" y="22" width="4" height="4" fill="#b45309"/>
-                    <rect x="180" y="28" width="4" height="4" fill="#b45309"/>
-                    <rect x="180" y="34" width="4" height="4" fill="#b45309"/>
-                    <rect x="24" y="78" width="146" height="19" fill="#d97706"/>
-                    <rect x="24" y="94" width="146" height="3" fill="#fde68a"/>
-                    <rect x="22" y="8" width="150" height="3" fill="#fef3c7"/>
-                    <rect x="28" y="17" width="138" height="58" fill="#261c14" stroke="#523718" stroke-width="2"/>
-                    <rect x="33" y="22" width="12" height="2" fill="#fbbf24"/>
-                    <rect x="33" y="26" width="8" height="2" fill="#f59e0b"/>
-                    <text x="50" y="30" fill="#ffffff" font-family="'Share Tech Mono', monospace" font-weight="bold" font-size="13" letter-spacing="0.5">MIKIRI ISSEN</text>
-                    <!-- Label Pixel Artwork: Crimson Twilight Iai Samurai Duel -->
-                    <rect x="48" y="34" width="96" height="38" fill="#1c0d18"/>
-                    <!-- Crimson & Amber Horizon Gradient Bands -->
-                    <rect x="48" y="44" width="96" height="10" fill="#3b1224"/>
-                    <rect x="48" y="54" width="96" height="11" fill="#6b1d2f"/>
-                    <rect x="48" y="61" width="96" height="4" fill="#9a3412"/>
-                    <!-- Giant Full Moon in Center -->
-                    <circle cx="96" cy="52" r="13" fill="#fde68a" opacity="0.35"/>
-                    <circle cx="96" cy="52" r="10.5" fill="#fef3c7"/>
-                    <!-- Alert [ ! ] Signal Flash at Top Center -->
-                    <rect x="91" y="36" width="10" height="9" fill="#dc2626" stroke="#fef08a" stroke-width="1"/>
-                    <rect x="95" y="38" width="2" height="3" fill="#ffffff"/>
-                    <rect x="95" y="42" width="2" height="1.5" fill="#ffffff"/>
-                    <!-- Left Samurai Silhouette (Low Iai Crouch with Kasa Hat) -->
-                    <polygon points="56,50 73,47 69,51 58,52" fill="#090508"/>
-                    <rect x="62" y="50" width="6" height="5" fill="#090508"/>
-                    <polygon points="58,55 70,55 73,65 55,65" fill="#090508"/>
-                    <rect x="65" y="51" width="3" height="1.5" fill="#38bdf8"/>
-                    <!-- Right Rival Samurai Silhouette (Topknot & Hakama) -->
-                    <rect x="122" y="46" width="4" height="3" fill="#090508"/>
-                    <rect x="119" y="49" width="7" height="5" fill="#090508"/>
-                    <rect x="120" y="51" width="3" height="1.5" fill="#ef4444"/>
-                    <polygon points="116,54 128,54 131,65 113,65" fill="#090508"/>
-                    <!-- Lightning Iai Slash Flash Across the Moon! -->
-                    <polygon points="51,61 141,44 142,48 52,64" fill="#fbbf24" opacity="0.65"/>
-                    <polygon points="52,61 140,45 141,47 53,63" fill="#ffffff"/>
-                    <!-- Pitch-Black Ground & Pampas Grass Blades -->
-                    <rect x="48" y="65" width="96" height="7" fill="#090508"/>
-                    <rect x="52" y="62" width="1.5" height="3" fill="#090508"/>
-                    <rect x="136" y="61" width="1.5" height="4" fill="#090508"/>
-                    <rect x="139" y="62" width="1.5" height="3" fill="#090508"/>
-                    <rect x="33" y="55" width="13" height="15" fill="#422c13"/>
-                    <rect x="35" y="57" width="4" height="3" fill="#fbbf24"/>
-                    <rect x="40" y="57" width="4" height="3" fill="#f59e0b"/>
-                    <rect x="35" y="62" width="9" height="2" fill="#fef3c7"/>
-                    <rect x="35" y="66" width="5" height="3" fill="#fbbf24"/>
-                    <ellipse cx="153" cy="63" rx="8" ry="6" fill="#d97706"/>
-                    <ellipse cx="153" cy="63" rx="6" ry="4.2" fill="#fef3c7"/>
-                  </svg>
+                  <svg class="cartridge-svg" width="220" height="126" viewBox="0 0 220 126" aria-hidden="true"></svg>
                 </div>
                 <div class="well-leds">
                   <span class="cart-sub-jp">みきり一閃（0.01秒居合）</span>
@@ -589,7 +384,7 @@
                     <span class="led-pink"></span>
                   </div>
                 </div>
-                <div class="cart-lead-desc" style="font-family: var(--font-pixel-jp); font-size: 10.5px; color: #a2abbf; padding: 2px 4px 6px 4px; line-height: 1.45;">
+                <div class="cart-lead-desc" style="font-family: var(--font-pixel-jp); color: #a2abbf; padding: 2px 4px 6px 4px; line-height: 1.5;">
                   合図「斬」の瞬間に斬り伏せろ！超反射神経の一撃勝負
                 </div>
                 <div class="card-divider"></div>
@@ -637,7 +432,7 @@
                 <div style="font-size: 11.5px; color: #94a3b8; line-height: 1.5; margin-bottom: 9px;">
                   制作過程や仕様書、開発の裏側を随時お届けしています。
                 </div>
-                <a href="https://note.com/hajikkogurashi01" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; background: #1c2236; border: 1px solid #3b466b; color: #ffffff; font-family: var(--font-mono); font-size: 12px; font-weight: bold; padding: 8px 10px; border-radius: 4px; text-decoration: none; transition: all 0.15s ease;" aria-label="公式note開発手記を開く">
+                <a href="https://note.com/hajikkogurashi01" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; background: #1c2236; border: 1px solid #3b466b; color: #ffffff; font-family: var(--font-mono); font-size: 12px; font-weight: bold; padding: 8px 10px; border-radius: 4px; text-decoration: none; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;" aria-label="公式note開発手記を開く">
                   <span>note を読む</span> ↗
                 </a>
               </div>
@@ -717,43 +512,43 @@
 
           <div class="crew-grid">
             <a href="/members.html#vorei" class="crew-card">
-              <span class="crew-avatar">🔥</span>
+              <span class="crew-avatar crew-avatar-frame" data-crew-avatar="vorei" data-avatar-size="48" aria-hidden="true"></span>
               <span class="crew-name">Vorei</span>
               <span class="crew-role">開発 / 言いだしっぺ</span>
               <span class="crew-tag">🍜 味噌ラーメン</span>
             </a>
             <a href="/members.html#jelly" class="crew-card">
-              <span class="crew-avatar">⚡</span>
+              <span class="crew-avatar crew-avatar-frame" data-crew-avatar="jelly" data-avatar-size="48" aria-hidden="true"></span>
               <span class="crew-name">Jelly</span>
               <span class="crew-role">開発 / エンジニア</span>
               <span class="crew-tag">🌮 タコベル</span>
             </a>
             <a href="/members.html#go" class="crew-card">
-              <span class="crew-avatar">🎮</span>
+              <span class="crew-avatar crew-avatar-frame" data-crew-avatar="go" data-avatar-size="48" aria-hidden="true"></span>
               <span class="crew-name">Go</span>
               <span class="crew-role">広報 / 管理人</span>
               <span class="crew-tag">🎲 奇数派</span>
             </a>
             <a href="/members.html#kei" class="crew-card">
-              <span class="crew-avatar">🎸</span>
+              <span class="crew-avatar crew-avatar-frame" data-crew-avatar="kei" data-avatar-size="48" aria-hidden="true"></span>
               <span class="crew-name">Kei</span>
               <span class="crew-role">2Dデザイン</span>
               <span class="crew-tag">🍩 どら焼き</span>
             </a>
             <a href="/members.html#sususu" class="crew-card">
-              <span class="crew-avatar">🐺</span>
+              <span class="crew-avatar crew-avatar-frame" data-crew-avatar="sususu" data-avatar-size="48" aria-hidden="true"></span>
               <span class="crew-name">Sususu</span>
               <span class="crew-role">3Dデザイン</span>
               <span class="crew-tag">🌶️ 胡椒</span>
             </a>
             <a href="/members.html#volcano-yamamoto" class="crew-card">
-              <span class="crew-avatar">🌋</span>
+              <span class="crew-avatar crew-avatar-frame" data-crew-avatar="volcano" data-avatar-size="48" aria-hidden="true"></span>
               <span class="crew-name">Volcano</span>
               <span class="crew-role">仕様 / かたかた</span>
               <span class="crew-tag">🥥 ナタデココ</span>
             </a>
             <a href="/members.html#good-sun" class="crew-card">
-              <span class="crew-avatar">☀️</span>
+              <span class="crew-avatar crew-avatar-frame" data-crew-avatar="good-sun" data-avatar-size="48" aria-hidden="true"></span>
               <span class="crew-name">Good Sun</span>
               <span class="crew-role">進行管理</span>
               <span class="crew-tag">🥁 ドラム</span>
@@ -879,7 +674,7 @@
                 </div>
                 <div class="dispatch-mail-row" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px;">
                   <span class="dispatch-subtext" id="mail-text">hajikkogurashi.official@gmail.com</span>
-                  <button type="button" id="btn-copy-mail" style="background:#1c2033; border:1px solid #373e5e; color:#00f5ff; font-family:var(--font-pixel-jp); font-size:11px; padding:4px 10px; min-height:30px; border-radius:4px; cursor:pointer; transition:all 0.15s;" title="メールアドレスをコピー">
+                  <button type="button" id="btn-copy-mail" style="background:#1c2033; border:1px solid #373e5e; color:#00f5ff; font-family:var(--font-pixel-jp); font-size:11px; padding:4px 10px; min-height:30px; border-radius:4px; cursor:pointer; transition:background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;" title="メールアドレスをコピー">
                     📋 コピー
                   </button>
                 </div>
@@ -1065,6 +860,8 @@
   </button>
 
   <script src="/assets/js/site-shell.js" defer></script>
+  <script src="/assets/js/cartridge-art.js" defer></script>
+  <script src="/assets/js/crew-avatars.js" defer></script>
   <script src="/assets/js/home-atelier.js" defer></script>
 </body>
 </html>

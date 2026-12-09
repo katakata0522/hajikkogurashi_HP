@@ -46,6 +46,25 @@
     return text.replace(/\bTAP\b/g, 'CLICK').replace(/タップ/g, 'クリック');
   }
 
+  function shouldHandleCrtShortcut(params) {
+    const {
+      isCrtVisible = false,
+      isModalOpen = false,
+      isFocusInsideCrt = false,
+      targetTag = '',
+      isContentEditable = false,
+      hasModifier = false,
+    } = params || {};
+    if (isModalOpen || hasModifier || isContentEditable) return false;
+    const upperTag = typeof targetTag === 'string' ? targetTag.toUpperCase() : '';
+    if (upperTag === 'INPUT' || upperTag === 'TEXTAREA' || upperTag === 'SELECT') return false;
+    return Boolean(isCrtVisible || isFocusInsideCrt);
+  }
+
+  function isMidnightAtelierHour(hour) {
+    return Number.isInteger(hour) && hour >= 0 && hour < 5;
+  }
+
   const HERO_CAMERA_PRESETS = {
     desk: { mode: 'desk', fit: 'cover', objectPositionX: 0.05, objectPositionY: 0.5 },
     skyline: { mode: 'skyline', fit: 'cover', objectPositionX: 0.88, objectPositionY: 0.5 },
@@ -58,6 +77,89 @@
       return { ...HERO_CAMERA_PRESETS[mode] };
     }
     return { ...HERO_CAMERA_PRESETS.desk };
+  }
+
+  function resolveHeroSceneLayout(isCompact) {
+    if (isCompact) {
+      const roomShiftX = -10;
+      const catShiftX = -12;
+      return {
+        mode: 'compact',
+        width: 360,
+        height: 180,
+        roomShiftX,
+        catShiftX,
+        windowX: 230,
+        floorWidth: 360,
+        ledgeX: 250,
+        ledgeWidth: 110,
+        drawerX: 292,
+        rackX: 294,
+        sodaX: 318,
+        moonX: 322,
+        moonY: 14,
+        boltX: 286,
+        ufoBaseX: 296,
+        ufoStartX: 360,
+        spinnerStartX: 232,
+        spinnerSpan: 128,
+        hitBoxes: {
+          fan: { x1: 135 + roomShiftX, y1: 5, x2: 167 + roomShiftX, y2: 33 },
+          lamp: { x1: 72 + roomShiftX, y1: 76, x2: 88 + roomShiftX, y2: 104 },
+          coffee: { x1: 122 + roomShiftX, y1: 93, x2: 133 + roomShiftX, y2: 106 },
+          monitor: { x1: 87 + roomShiftX, y1: 65, x2: 128 + roomShiftX, y2: 99 },
+          rack: { x1: 290, y1: 104, x2: 326, y2: 126 },
+          cat: { x1: 198 + catShiftX, y1: 130, x2: 236 + catShiftX, y2: 156 },
+          window: { x1: 230, y1: 0, x2: 360, y2: 136 },
+        },
+      };
+    }
+
+    return {
+      mode: 'wide',
+      width: 640,
+      height: 180,
+      roomShiftX: 0,
+      catShiftX: 0,
+      windowX: 268,
+      floorWidth: 388,
+      ledgeX: 292,
+      ledgeWidth: 98,
+      drawerX: 324,
+      rackX: 326,
+      sodaX: 350,
+      moonX: 485,
+      moonY: 12,
+      boltX: 418,
+      ufoBaseX: 480,
+      ufoStartX: 640,
+      spinnerStartX: 270,
+      spinnerSpan: 360,
+      hitBoxes: {
+        fan: { x1: 135, y1: 5, x2: 167, y2: 33 },
+        lamp: { x1: 72, y1: 76, x2: 88, y2: 104 },
+        coffee: { x1: 122, y1: 93, x2: 133, y2: 106 },
+        monitor: { x1: 87, y1: 65, x2: 128, y2: 99 },
+        rack: { x1: 322, y1: 104, x2: 356, y2: 126 },
+        cat: { x1: 198, y1: 130, x2: 236, y2: 156 },
+        window: { x1: 268, y1: 0, x2: 640, y2: 136 },
+      },
+    };
+  }
+
+  function detectHeroHitTarget(canvasX, canvasY, layout) {
+    const resolved = layout && layout.hitBoxes ? layout : resolveHeroSceneLayout(false);
+    const boxes = resolved.hitBoxes;
+    const order = ['fan', 'lamp', 'coffee', 'monitor', 'rack', 'cat', 'window'];
+    for (let i = 0; i < order.length; i++) {
+      const key = order[i];
+      const box = boxes[key];
+      if (!box) continue;
+      if (canvasX >= box.x1 && canvasX <= box.x2 && canvasY >= box.y1 && canvasY <= box.y2) {
+        return key;
+      }
+    }
+    return 'room';
   }
 
   function mapCanvasPointer(params) {
@@ -331,6 +433,12 @@
         window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
       });
     }
+
+    // 4. Midnight Atelier Footer Badge (00:00-04:59 local time)
+    const midnightBadge = document.getElementById('footer-midnight-badge');
+    if (midnightBadge && isMidnightAtelierHour(new Date().getHours())) {
+      midnightBadge.style.display = 'inline-flex';
+    }
   }
 
   const api = {
@@ -339,7 +447,11 @@
     toggleFontSize,
     isSafeNavigationUrl,
     formatCrtActionText,
+    shouldHandleCrtShortcut,
+    isMidnightAtelierHour,
     resolveHeroCameraConfig,
+    resolveHeroSceneLayout,
+    detectHeroHitTarget,
     mapCanvasPointer,
     play8BitSound,
     setSoundHandler,

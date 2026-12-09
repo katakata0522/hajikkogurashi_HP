@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="/assets/css/tailwind.prod.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=Share+Tech+Mono&family=Silkscreen:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Share+Tech+Mono&family=Silkscreen:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 
   <style>
     :root {
@@ -183,69 +183,7 @@
       box-shadow: 0 0 8px var(--neon-cyan);
     }
 
-    /* Header Utility Buttons */
-    .header-utility-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-header-util {
-      background: #171926;
-      border: 1.5px solid #363c54;
-      color: #cbd5e1;
-      height: 36px;
-      width: 38px;
-      min-width: 38px;
-      padding: 0;
-      border-radius: 6px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      white-space: nowrap;
-      transition: all 0.16s ease;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1;
-      user-select: none;
-    }
-    .btn-header-util:hover {
-      border-color: var(--neon-cyan);
-      color: #ffffff;
-      background: #1d2133;
-      box-shadow: 0 0 10px rgba(0, 245, 255, 0.25);
-      transform: translateY(-1px);
-    }
-    .btn-header-util.is-active,
-    .btn-header-util.active {
-      background: rgba(0, 245, 255, 0.16);
-      border-color: var(--neon-cyan);
-      color: var(--neon-cyan);
-      box-shadow: 0 0 12px rgba(0, 245, 255, 0.35), inset 0 0 6px rgba(0, 245, 255, 0.15);
-    }
-    .btn-header-util .util-icon-font {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      color: inherit;
-    }
-    .btn-header-util.is-active .util-icon-font,
-    .btn-header-util.active .util-icon-font {
-      color: var(--neon-cyan);
-      text-shadow: 0 0 8px rgba(0, 245, 255, 0.7);
-    }
-    .btn-header-util .util-icon-a {
-      font-size: 13px;
-      font-weight: 700;
-      color: inherit;
-      transition: font-size 0.15s ease;
-    }
-    .btn-header-util.is-active .util-icon-a,
-    .btn-header-util.active .util-icon-a {
-      font-size: 17.5px;
-      font-weight: 900;
-      color: var(--neon-cyan);
-      text-shadow: 0 0 8px rgba(0, 245, 255, 0.75);
-    }
+    /* Header Utility Buttons, Mobile Nav, Breadcrumbs & Footer are shared via /assets/css/site-shell-shared.css */
 
     /* Subpage Header Banner */
     .subpage-banner {
@@ -300,43 +238,6 @@
       color: var(--text-muted);
       max-width: 860px;
       margin: 0;
-    }
-
-    /* Breadcrumbs */
-    .page-utility-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #1a1e2f;
-    }
-    .breadcrumb-list {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-pixel-jp);
-      font-size: 12px;
-      color: #8c93ab;
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    .breadcrumb-list a {
-      color: #a3a8b8;
-      text-decoration: none;
-      transition: color 0.15s ease;
-    }
-    .breadcrumb-list a:hover {
-      color: var(--neon-cyan);
-    }
-    .breadcrumb-sep {
-      color: #4b526d;
-    }
-    .breadcrumb-current {
-      color: var(--neon-cyan);
     }
 
     /* Section Headers */
@@ -558,7 +459,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: all 0.2s ease;
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
     .portal-card:hover {
       border-color: var(--portal-accent, var(--neon-cyan));
@@ -597,7 +498,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: all 0.18s ease;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
       cursor: pointer;
     }
     .portal-btn-primary {
@@ -630,292 +531,6 @@
       color: #ffffff;
     }
 
-    /* FOOTER (SIMPLIFIED & HIGH-VISIBILITY BUTTONS) */
-    .site-footer {
-      margin-top: 48px;
-      padding: 28px 0 24px 0;
-      border-top: 1px solid #23273c;
-      font-family: var(--font-pixel-jp);
-      color: #94a3b8;
-      position: relative;
-    }
-    .footer-layout {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 20px;
-    }
-    .footer-brand-col {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      max-width: 460px;
-    }
-    .footer-brand-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: #ffffff;
-      width: fit-content;
-      cursor: pointer;
-      user-select: none;
-      transition: transform 0.15s ease;
-    }
-    .footer-brand-link:hover {
-      transform: translateX(2px);
-    }
-    .footer-brand-name {
-      font-family: var(--font-pixel-en, 'Silkscreen', monospace);
-      font-size: 16px;
-      font-weight: 700;
-      color: #f8fafc;
-      letter-spacing: 0.6px;
-      transition: color 0.15s ease, text-shadow 0.15s ease;
-    }
-    .footer-brand-link:hover .footer-brand-name {
-      color: var(--neon-cyan);
-      text-shadow: 0 0 8px rgba(0, 245, 255, 0.5);
-    }
-    .footer-circle-desc {
-      font-size: 12px;
-      color: #8c95af;
-      line-height: 1.5;
-    }
-    .footer-copyright {
-      font-family: var(--font-mono, monospace);
-      font-size: 11px;
-      color: #64748b;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .footer-midnight-badge {
-      font-size: 10.5px;
-      color: #fbbf24;
-      background: rgba(251, 191, 36, 0.12);
-      border: 1px solid rgba(251, 191, 36, 0.3);
-      padding: 1px 7px;
-      border-radius: 4px;
-      letter-spacing: 0.5px;
-      animation: pulse-midnight 2s infinite ease-in-out;
-    }
-    @keyframes pulse-midnight {
-      0%, 100% { opacity: 0.8; }
-      50% { opacity: 1; border-color: rgba(251, 191, 36, 0.6); }
-    }
-    .footer-links {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .footer-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: #151829;
-      border: 1.5px solid #2d3450;
-      color: #cbd5e1;
-      padding: 7px 14px;
-      border-radius: 6px;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.3px;
-      transition: all 0.15s ease;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-    }
-    .footer-btn-icon {
-      font-size: 13px;
-      line-height: 1;
-    }
-    .footer-btn:hover {
-      background: #1c223a;
-      border-color: var(--neon-cyan);
-      color: #ffffff;
-      transform: translateY(-1.5px);
-      box-shadow: 0 4px 12px rgba(0, 245, 255, 0.2);
-    }
-    .footer-btn:active {
-      transform: translateY(1px);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-    }
-    .footer-btn-contact {
-      background: #181d33;
-      border-color: #3b466d;
-      color: #38bdf8;
-    }
-    .footer-btn-contact:hover {
-      background: #202747;
-      border-color: #38bdf8;
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
-    }
-    @media (max-width: 640px) {
-      .footer-layout {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 16px;
-      }
-      .footer-links {
-        width: 100%;
-        gap: 8px;
-      }
-      .footer-btn {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding: 8px 10px;
-        font-size: 12px;
-      }
-      .site-footer {
-        padding-bottom: 64px;
-      }
-    }
-
-    /* Floating Back to Top Button (8-BIT ARCADE TACTILE KEY-SWITCH) */
-    .btn-pixel-top {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      width: 46px;
-      height: 48px;
-      border-radius: 8px;
-      background: linear-gradient(180deg, #1e2338 0%, #111322 100%);
-      border: 1.5px solid #384265;
-      border-bottom: 3.5px solid #f59e0b;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 12px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 95;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(12px);
-      transition: opacity 0.25s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-    }
-    .btn-pixel-top.visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(0);
-    }
-    .btn-pixel-top:hover {
-      transform: translateY(-2px);
-      border-color: #4b5884;
-      border-bottom-color: #fbbf24;
-      background: linear-gradient(180deg, #262c47 0%, #16182c 100%);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7), 0 0 18px rgba(251, 191, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-    .btn-pixel-top:active {
-      transform: translateY(2px);
-      border-bottom-width: 1.5px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 8px rgba(245, 158, 11, 0.3);
-    }
-    .btn-pixel-top-arrow {
-      width: 14px;
-      height: 10px;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 2px;
-    }
-    .btn-pixel-top-arrow::before {
-      content: '';
-      display: block;
-      width: 7px;
-      height: 7px;
-      border-top: 2.5px solid #fbbf24;
-      border-left: 2.5px solid #fbbf24;
-      transform: rotate(45deg);
-      box-shadow: -1px -1px 3px rgba(251, 191, 36, 0.5);
-      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    .btn-pixel-top:hover .btn-pixel-top-arrow::before {
-      border-color: #ffffff;
-      box-shadow: -1px -1px 6px rgba(255, 255, 255, 0.8);
-      transform: rotate(45deg) translate(-1px, -1px);
-    }
-    .btn-pixel-top-text {
-      font-family: var(--font-pixel-en, 'Silkscreen', monospace);
-      font-size: 8px;
-      line-height: 1;
-      color: #fbbf24;
-      letter-spacing: 0.8px;
-      font-weight: 700;
-      text-shadow: 0 0 4px rgba(251, 191, 36, 0.4);
-      transition: color 0.15s ease, text-shadow 0.15s ease;
-    }
-    .btn-pixel-top:hover .btn-pixel-top-text {
-      color: #ffffff;
-      text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-    }
-    @media (max-width: 640px) {
-      .btn-pixel-top {
-        bottom: 16px;
-        right: 16px;
-        width: 40px;
-        height: 42px;
-        border-radius: 6px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 10px rgba(245, 158, 11, 0.3);
-      }
-      .btn-pixel-top-text {
-        font-size: 7px;
-        letter-spacing: 0.5px;
-      }
-    }
-
-    /* Mobile Header Layout */
-    .desktop-nav-group {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-    }
-    .mobile-header-actions {
-      display: none;
-      align-items: center;
-      gap: 8px;
-    }
-    .mobile-menu-btn {
-      background: #171a2a;
-      border: 1px solid #30354e;
-      color: #cbd5e1;
-      border-radius: 5px;
-      padding: 6px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .mobile-nav-drawer {
-      display: none;
-      background: #111422;
-      border-top: 1px solid #23283e;
-      border-bottom: 1px solid #23283e;
-      padding: 14px 18px;
-      margin-bottom: 16px;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .mobile-nav-drawer.open {
-      display: flex;
-    }
-    @media (max-width: 900px) {
-      .desktop-nav-group {
-        display: none;
-      }
-      .mobile-header-actions {
-        display: flex;
-      }
-    }
-    @media (max-width: 768px) {
-      .corner-sparkle-svg {
-        display: none !important;
-      }
-    }
   </style>
   <link rel="stylesheet" href="/assets/css/site-shell-shared.css" />
 </head>
@@ -1019,15 +634,15 @@
     </nav>
 
     <!-- BREADCRUMBS BAR -->
-    <div class="page-utility-bar">
+    <div class="cn-breadcrumb-bar">
       <nav class="breadcrumbs" aria-label="パンくずリスト">
-        <ol class="breadcrumb-list">
+        <ol class="cn-breadcrumb-list">
           <li><a href="/">ホーム</a></li>
-          <li class="breadcrumb-sep">&gt;</li>
-          <li class="breadcrumb-current" aria-current="page">鋭意制作中！</li>
+          <li class="cn-breadcrumb-sep" aria-hidden="true">›</li>
+          <li class="cn-breadcrumb-current" aria-current="page">鋭意制作中！</li>
         </ol>
       </nav>
-      <div style="font-family: var(--font-pixel-en); font-size: 11px; color: var(--neon-cyan);">
+      <div class="cn-breadcrumb-meta">
         FLAGSHIP INITIATIVE // UNREAL ENGINE 5
       </div>
     </div>
@@ -1044,6 +659,143 @@
         Corner Neighborは現在、Unreal Engine 5（UE5）を用いたインディーゲーム制作に挑戦しています。<br />
         これまでのブラウザミニゲーム制作で磨いてきた「直感的な手触り感」と「独自のユーモア」を基盤に、より深みのあるゲーム体験をお届けできるよう、一歩一歩丁寧に開発を進めています。
       </p>
+    </section>
+
+    <!-- UE5 DEVELOPMENT PREVIEW STAGE (PROTOTYPE VISUAL) -->
+    <section class="ue5-stage-section" aria-label="Unreal Engine 5 開発プレビューイメージ">
+      <div class="ue5-viewport-toolbar">
+        <div class="ue5-toolbar-group">
+          <span class="ue5-toolbar-dot" aria-hidden="true"></span>
+          <span>UE5 VIEWPORT // LEVEL BLOCKOUT &amp; LUMEN STUDY</span>
+        </div>
+        <div class="ue5-toolbar-group">
+          <span>PERSPECTIVE</span>
+          <span style="color:#475569;">|</span>
+          <span style="color:#00f5ff;">LIT + WIREFRAME</span>
+          <span style="color:#475569;">|</span>
+          <span>PHASE 02</span>
+        </div>
+      </div>
+      <div class="ue5-stage-canvas-wrap">
+        <svg class="ue5-stage-svg" viewBox="0 0 960 420" role="img" aria-label="Unreal Engine 5 プロトタイプ開発ビューポートのコンセプトブロックアウト表現" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="ueSkyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0a0f1f" />
+              <stop offset="55%" stop-color="#131c36" />
+              <stop offset="100%" stop-color="#090c18" />
+            </linearGradient>
+            <radialGradient id="ueLightCone" cx="50%" cy="28%" r="54%">
+              <stop offset="0%" stop-color="#00f5ff" stop-opacity="0.28" />
+              <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.08" />
+              <stop offset="100%" stop-color="#00f5ff" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="ueWarmGlow" cx="68%" cy="56%" r="36%">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.25" />
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <rect width="960" height="420" fill="url(#ueSkyGrad)" />
+          <rect width="960" height="420" fill="url(#ueLightCone)" />
+          <rect width="960" height="420" fill="url(#ueWarmGlow)" />
+
+          <!-- Perspective UE5 Editor Floor Grid -->
+          <g stroke="#1e2d4d" stroke-width="1" opacity="0.85">
+            <line x1="0" y1="248" x2="960" y2="248" />
+            <line x1="0" y1="274" x2="960" y2="274" />
+            <line x1="0" y1="306" x2="960" y2="306" />
+            <line x1="0" y1="346" x2="960" y2="346" />
+            <line x1="0" y1="394" x2="960" y2="394" />
+            <line x1="480" y1="210" x2="480" y2="420" stroke="#00f5ff" stroke-opacity="0.35" />
+            <line x1="480" y1="210" x2="320" y2="420" />
+            <line x1="480" y1="210" x2="640" y2="420" />
+            <line x1="480" y1="210" x2="140" y2="420" />
+            <line x1="480" y1="210" x2="820" y2="420" />
+            <line x1="480" y1="210" x2="-60" y2="420" />
+            <line x1="480" y1="210" x2="1020" y2="420" />
+          </g>
+
+          <!-- Background City / Horizon Silhouette Blocks -->
+          <g fill="#0e162b" stroke="#24355a" stroke-width="1">
+            <rect x="64" y="136" width="76" height="112" />
+            <rect x="156" y="162" width="54" height="86" />
+            <rect x="748" y="144" width="66" height="104" />
+            <rect x="830" y="122" width="78" height="126" />
+          </g>
+          <g fill="#38bdf8" opacity="0.35">
+            <rect x="78" y="152" width="12" height="5" />
+            <rect x="98" y="152" width="12" height="5" />
+            <rect x="78" y="168" width="22" height="5" />
+            <rect x="846" y="140" width="16" height="5" />
+            <rect x="870" y="140" width="16" height="5" />
+            <rect x="846" y="158" width="28" height="5" fill="#f59e0b" />
+          </g>
+
+          <!-- Central Isometric Attic / Diorama Blockout Stage -->
+          <g transform="translate(480 245)">
+            <!-- Platform Base -->
+            <polygon points="0,-68 184,12 0,92 -184,12" fill="#15203b" stroke="#00f5ff" stroke-width="1.5" />
+            <polygon points="-184,12 0,92 0,114 -184,34" fill="#0d1528" stroke="#1e3a5f" stroke-width="1.2" />
+            <polygon points="184,12 0,92 0,114 184,34" fill="#111b33" stroke="#1e3a5f" stroke-width="1.2" />
+
+            <!-- Inner Platform Grid Lines -->
+            <g stroke="#00f5ff" stroke-opacity="0.24" stroke-width="1">
+              <line x1="-92" y1="-28" x2="92" y2="52" />
+              <line x1="92" y1="-28" x2="-92" y2="52" />
+              <line x1="-138" y1="-8" x2="46" y2="72" />
+              <line x1="138" y1="-8" x2="-46" y2="72" />
+            </g>
+
+            <!-- Left Modular Architecture Block (Lit + Edge Highlight) -->
+            <polygon points="-112,-38 -42,-68 -42,10 -112,40" fill="#1a2847" stroke="#38bdf8" stroke-width="1.2" />
+            <polygon points="-42,-68 16,-42 16,34 -42,10" fill="#121d36" stroke="#38bdf8" stroke-width="1.2" />
+            <polygon points="-112,-38 -42,-68 16,-42 -54,-12" fill="#22345e" stroke="#67e8f9" stroke-width="1.2" />
+
+            <!-- Warm Illuminated Window Accent inside Blockout -->
+            <polygon points="-92,-16 -64,-28 -64,2 -92,14" fill="#fbbf24" opacity="0.88" />
+            <polygon points="-88,-12 -68,-21 -68,-2 -88,7" fill="#fef3c7" />
+
+            <!-- Right Prototype Pillar & Interactive Node -->
+            <polygon points="48,-24 102,-48 102,16 48,40" fill="#1c2340" stroke="#ff2a9d" stroke-width="1.2" />
+            <polygon points="102,-48 142,-30 142,34 102,16" fill="#141930" stroke="#ff2a9d" stroke-width="1.2" />
+            <polygon points="48,-24 102,-48 142,-30 88,-6" fill="#2a2448" stroke="#f472b6" stroke-width="1.2" />
+
+            <!-- Center Floating Core Prism (Prototype Mechanics Target) -->
+            <polygon points="0,-108 32,-88 0,-68 -32,-88" fill="#00f5ff" fill-opacity="0.28" stroke="#00f5ff" stroke-width="1.6" />
+            <polygon points="0,-68 32,-88 0,-42" fill="#0ea5e9" fill-opacity="0.35" stroke="#38bdf8" stroke-width="1.2" />
+            <polygon points="0,-68 -32,-88 0,-42" fill="#38bdf8" fill-opacity="0.22" stroke="#67e8f9" stroke-width="1.2" />
+
+            <!-- 3D Transform Gizmo (X Red, Y Green, Z Blue) -->
+            <g transform="translate(0 -76)">
+              <line x1="0" y1="0" x2="0" y2="-46" stroke="#38bdf8" stroke-width="2" />
+              <polygon points="0,-54 -4,-44 4,-44" fill="#38bdf8" />
+              <line x1="0" y1="0" x2="42" y2="18" stroke="#f43f5e" stroke-width="2" />
+              <polygon points="49,21 38,21 42,13" fill="#f43f5e" />
+              <line x1="0" y1="0" x2="-42" y2="18" stroke="#22c55e" stroke-width="2" />
+              <polygon points="-49,21 -42,13 -38,21" fill="#22c55e" />
+            </g>
+          </g>
+
+          <!-- Clean Viewport HUD Corner Brackets & Camera Info -->
+          <g stroke="#00f5ff" stroke-opacity="0.55" stroke-width="1.5" fill="none">
+            <path d="M24,42 L24,24 L42,24" />
+            <path d="M936,42 L936,24 L918,24" />
+            <path d="M24,378 L24,396 L42,396" />
+            <path d="M936,378 L936,396 L918,396" />
+          </g>
+          <text x="42" y="48" fill="#7dd3fc" font-family="'Share Tech Mono', monospace" font-size="12" letter-spacing="1">CAM_MAIN // FOV 75 // LUMEN GI</text>
+          <text x="42" y="382" fill="#94a3b8" font-family="'Share Tech Mono', monospace" font-size="11.5" letter-spacing="0.8">PROTOTYPE CONCEPT BLOCKOUT — NOT FINAL IN-GAME FOOTAGE</text>
+          <text x="918" y="48" text-anchor="end" fill="#fbbf24" font-family="'Share Tech Mono', monospace" font-size="12" letter-spacing="1">PROJECT: RE:SEISHUN</text>
+        </svg>
+      </div>
+      <div class="ue5-stage-caption-bar">
+        <span class="ue5-stage-caption-text">
+          現在はUnreal Engine 5上での操作手触り・物理挙動・ライティングの検証（ホワイトボックス／プロトタイプ構築）を進めています。
+        </span>
+        <a href="https://note.com/hajikkogurashi01" target="_blank" rel="noopener noreferrer" style="color:#00f5ff; font-family:var(--font-mono); font-size:12.5px; text-decoration:none; white-space:nowrap;">
+          開発手記 note で進捗を読む ↗
+        </a>
+      </div>
     </section>
 
     <!-- AUTHENTIC STORY CARDS -->
@@ -1111,9 +863,19 @@
           <h2 class="section-heading-jp">制作の進行状況</h2>
         </div>
       </div>
-      <p style="font-family: var(--font-readable); font-size: 13.5px; color: var(--text-muted); margin: 0 0 16px 0;">
+      <p style="font-family: var(--font-readable); font-size: 13.5px; color: var(--text-muted); margin: 0 0 14px 0;">
         プロジェクトは現在、フェーズ2の「UE5基礎システム＆主要メカニクス構築」を集中的に進めています。
       </p>
+
+      <div class="ue5-progress-wrap" aria-label="開発進捗バー">
+        <div class="ue5-progress-meta">
+          <span>現在地：PHASE 02 / 04（UE5基礎システム構築中）</span>
+          <span style="color:#00f5ff; font-family:var(--font-mono);">STEP 2 OF 4</span>
+        </div>
+        <div class="ue5-progress-track" role="progressbar" aria-valuenow="2" aria-valuemin="1" aria-valuemax="4" aria-label="4段階中フェーズ2を進行中">
+          <div class="ue5-progress-fill"></div>
+        </div>
+      </div>
 
       <div class="roadmap-steps-grid">
         <!-- Step 1 -->

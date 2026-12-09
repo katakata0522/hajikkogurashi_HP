@@ -274,10 +274,93 @@ function px(ctx, x, y, w, h, color) {
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
+const heroCompactMedia = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+
+function getActiveHeroLayout() {
+  const isCompact = Boolean(heroCompactMedia && heroCompactMedia.matches);
+  const shellApi = window.CornerNeighborShell;
+  if (shellApi && typeof shellApi.resolveHeroSceneLayout === 'function') {
+    return shellApi.resolveHeroSceneLayout(isCompact);
+  }
+  if (isCompact) {
+    return {
+      mode: 'compact',
+      width: 360,
+      height: 180,
+      roomShiftX: -10,
+      catShiftX: -12,
+      windowX: 230,
+      floorWidth: 360,
+      ledgeX: 250,
+      ledgeWidth: 110,
+      drawerX: 292,
+      rackX: 294,
+      sodaX: 318,
+      moonX: 322,
+      moonY: 14,
+      boltX: 286,
+      ufoBaseX: 296,
+      ufoStartX: 360,
+      spinnerStartX: 232,
+      spinnerSpan: 128,
+    };
+  }
+  return {
+    mode: 'wide',
+    width: 640,
+    height: 180,
+    roomShiftX: 0,
+    catShiftX: 0,
+    windowX: 268,
+    floorWidth: 388,
+    ledgeX: 292,
+    ledgeWidth: 98,
+    drawerX: 324,
+    rackX: 326,
+    sodaX: 350,
+    moonX: 485,
+    moonY: 12,
+    boltX: 418,
+    ufoBaseX: 480,
+    ufoStartX: 640,
+    spinnerStartX: 270,
+    spinnerSpan: 360,
+  };
+}
+
+function syncHeroCanvasResolution() {
+  if (!heroCanvas) return;
+  const layout = getActiveHeroLayout();
+  const changed = heroCanvas.width !== layout.width || heroCanvas.height !== layout.height;
+  if (changed) {
+    heroCanvas.width = layout.width;
+    heroCanvas.height = layout.height;
+  }
+  heroCanvas.setAttribute('data-layout', layout.mode);
+  if (changed && typeof drawHeroPixelScene === 'function') {
+    drawHeroPixelScene(performance.now());
+  }
+}
+
+const compactWindowTrickles = [
+  { x: 242, y: 24, speed: 0.14, len: 4 },
+  { x: 266, y: 12, speed: 0.20, len: 5 },
+  { x: 298, y: 42, speed: 0.16, len: 4 },
+  { x: 326, y: 18, speed: 0.22, len: 5 },
+  { x: 348, y: 34, speed: 0.13, len: 3 }
+];
+
 function drawHeroPixelScene(time) {
   const ctx = hCtx;
-  const W = 640;
-  const H = 180;
+  const layout = getActiveHeroLayout();
+  const isCompact = layout.mode === 'compact';
+  const W = layout.width;
+  const H = layout.height;
+  if (heroCanvas.width !== W || heroCanvas.height !== H) {
+    heroCanvas.width = W;
+    heroCanvas.height = H;
+  }
+  heroCanvas.setAttribute('data-layout', layout.mode);
   ctx.clearRect(0, 0, W, H);
 
   if (boostPulse > 0) boostPulse *= 0.95;
@@ -291,9 +374,12 @@ function drawHeroPixelScene(time) {
   // Strictly clipped to the window glass boundary (x >= 268, y <= 136)
   // so rain and weather never enter the developer room.
   // ====================================================================
+  const winX = layout.windowX;
+  const winW = W - winX;
+
   ctx.save();
   ctx.beginPath();
-  ctx.rect(268, 0, W - 268, 136);
+  ctx.rect(winX, 0, winW, 136);
   ctx.clip();
 
   // --- 1. Lightning Timing & Ambient Sky Flash ---
@@ -321,7 +407,7 @@ function drawHeroPixelScene(time) {
   }
   const isLightning = (lightningFlash > 0.45);
 
-  const skyGrad = ctx.createLinearGradient(268, 0, 268, 136);
+  const skyGrad = ctx.createLinearGradient(winX, 0, winX, 136);
   if (lightningFlash > 0.45) {
     skyGrad.addColorStop(0, '#384878');
     skyGrad.addColorStop(0.5, '#4f629d');
@@ -336,35 +422,45 @@ function drawHeroPixelScene(time) {
     skyGrad.addColorStop(1, '#193759');
   }
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(268, 0, W - 268, 136);
+  ctx.fillRect(winX, 0, winW, 136);
 
   // Distant Atmospheric Mist Layer
-  px(ctx, 268, 95, W - 268, 35, lightningFlash > 0.3 ? 'rgba(165, 243, 252, 0.15)' : 'rgba(34, 211, 238, 0.05)');
+  px(ctx, winX, 95, winW, 35, lightningFlash > 0.3 ? 'rgba(165, 243, 252, 0.15)' : 'rgba(34, 211, 238, 0.05)');
 
-  // Crescent Moon with subtle outer pixel halo (x: 486, y: 14)
-  px(ctx, 481, 10, 18, 18, 'rgba(200, 247, 255, 0.08)');
-  px(ctx, 485, 12, 13, 15, '#d8f9ff');
-  px(ctx, 483, 14, 16, 11, '#d8f9ff');
-  px(ctx, 488, 12, 12, 11, lightningFlash > 0.45 ? '#4f629d' : '#0c1a2e'); // Crescent cutout matches sky
+  // Crescent Moon with subtle outer pixel halo
+  const moonX = layout.moonX;
+  const moonY = layout.moonY;
+  px(ctx, moonX - 4, moonY - 2, 18, 18, 'rgba(200, 247, 255, 0.08)');
+  px(ctx, moonX, moonY, 13, 15, '#d8f9ff');
+  px(ctx, moonX - 2, moonY + 2, 16, 11, '#d8f9ff');
+  px(ctx, moonX + 3, moonY, 12, 11, lightningFlash > 0.45 ? '#4f629d' : '#0c1a2e'); // Crescent cutout matches sky
 
   // Distant Flying Cyber Spinner Vehicle moving across skyline
-  const spinnerX = 270 + ((time * 0.015) % 360);
+  const spinnerX = layout.spinnerStartX + ((time * 0.015) % layout.spinnerSpan);
   px(ctx, spinnerX, 28, 5, 2, '#00f5ff');
   px(ctx, spinnerX - 2, 28, 2, 1, '#ff2a9d');
 
   // --- 2. Multi-Layered Background Skyscrapers ---
-  const towers = [
-    { x: 276, y: 34, w: 30, h: 102, c: '#132842', edge: '#234873' },
-    { x: 312, y: 50, w: 26, h: 86, c: '#0d1c30', edge: '#1b3657' },
-    { x: 342, y: 40, w: 22, h: 96, c: '#152c47', edge: '#274f7d' },
-    { x: 370, y: 36, w: 33, h: 100, c: '#11243b', edge: '#22456e' },
-    { x: 408, y: 28, w: 25, h: 108, c: '#142a45', edge: '#264d7a' },
-    { x: 440, y: 16, w: 30, h: 120, c: '#17304d', edge: '#2b578a' },
-    { x: 475, y: 42, w: 25, h: 94, c: '#12263f', edge: '#21446e' },
-    { x: 506, y: 25, w: 34, h: 111, c: '#152e4a', edge: '#295485' },
-    { x: 546, y: 35, w: 30, h: 101, c: '#11233b', edge: '#204069' },
-    { x: 582, y: 18, w: 38, h: 118, c: '#142b46', edge: '#285180' }
-  ];
+  const towers = isCompact
+    ? [
+        { x: 234, y: 36, w: 22, h: 100, c: '#132842', edge: '#234873' },
+        { x: 259, y: 50, w: 20, h: 86, c: '#0d1c30', edge: '#1b3657' },
+        { x: 282, y: 24, w: 24, h: 112, c: '#17304d', edge: '#2b578a' },
+        { x: 309, y: 44, w: 22, h: 92, c: '#12263f', edge: '#21446e' },
+        { x: 334, y: 32, w: 26, h: 104, c: '#152e4a', edge: '#295485' }
+      ]
+    : [
+        { x: 276, y: 34, w: 30, h: 102, c: '#132842', edge: '#234873' },
+        { x: 312, y: 50, w: 26, h: 86, c: '#0d1c30', edge: '#1b3657' },
+        { x: 342, y: 40, w: 22, h: 96, c: '#152c47', edge: '#274f7d' },
+        { x: 370, y: 36, w: 33, h: 100, c: '#11243b', edge: '#22456e' },
+        { x: 408, y: 28, w: 25, h: 108, c: '#142a45', edge: '#264d7a' },
+        { x: 440, y: 16, w: 30, h: 120, c: '#17304d', edge: '#2b578a' },
+        { x: 475, y: 42, w: 25, h: 94, c: '#12263f', edge: '#21446e' },
+        { x: 506, y: 25, w: 34, h: 111, c: '#152e4a', edge: '#295485' },
+        { x: 546, y: 35, w: 30, h: 101, c: '#11233b', edge: '#204069' },
+        { x: 582, y: 18, w: 38, h: 118, c: '#142b46', edge: '#285180' }
+      ];
 
   towers.forEach((b, idx) => {
     const towerColor = lightningFlash > 0.4 ? '#050811' : b.c;
@@ -395,8 +491,9 @@ function drawHeroPixelScene(time) {
 
   // --- 3. Lightning Bolt Animation ---
   if (isLightning && lightningFlash > 0.3) {
+    const bx = layout.boltX;
     const boltPoints = [
-      [418, 0], [414, 18], [423, 30], [412, 46], [419, 58], [408, 76], [414, 90], [403, 108]
+      [bx, 0], [bx - 4, 18], [bx + 5, 30], [bx - 6, 46], [bx + 1, 58], [bx - 10, 76], [bx - 4, 90], [bx - 15, 108]
     ];
     // Outer halo
     ctx.strokeStyle = 'rgba(199, 210, 254, 0.75)';
@@ -420,9 +517,9 @@ function drawHeroPixelScene(time) {
     ctx.strokeStyle = 'rgba(224, 231, 255, 0.9)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(423, 30);
-    ctx.lineTo(436, 42);
-    ctx.lineTo(441, 60);
+    ctx.moveTo(bx + 5, 30);
+    ctx.lineTo(bx + 18, 42);
+    ctx.lineTo(bx + 23, 60);
     ctx.stroke();
   }
 
@@ -430,30 +527,32 @@ function drawHeroPixelScene(time) {
   const ufoCycle = 48000;
   const ufoT = (time + 19000) % ufoCycle;
   if (ufoT < 7000) {
-    let ufoX = 480;
+    let ufoX = layout.ufoBaseX;
     let ufoY = 24;
     let showBeam = false;
     let warpTrail = false;
+    const ufoEntryDelta = layout.ufoStartX - layout.ufoBaseX;
+    const ufoExitDelta = isCompact ? 110 : 260;
 
     if (ufoT < 1800) {
       // Phase 1: Gliding in smoothly from upper-right
       const p = ufoT / 1800;
-      ufoX = 640 - p * 160;
+      ufoX = layout.ufoStartX - p * ufoEntryDelta;
       ufoY = 18 + Math.sin(p * Math.PI) * 10;
     } else if (ufoT < 5200) {
       // Phase 2: Hovering above skyscraper rooftop with tractor beam
       const hp = (ufoT - 1800) / 3400;
-      ufoX = 480 + Math.sin(hp * Math.PI * 4) * 3;
+      ufoX = layout.ufoBaseX + Math.sin(hp * Math.PI * 4) * 3;
       ufoY = 24 + Math.cos(hp * Math.PI * 3) * 2;
       showBeam = true;
     } else if (ufoT < 6000) {
       // Phase 3: Beam off, charging energy with slight wobble
-      ufoX = 480 + (Math.sin(time * 0.05) * 1.5);
+      ufoX = layout.ufoBaseX + (Math.sin(time * 0.05) * 1.5);
       ufoY = 24 + (Math.cos(time * 0.05) * 1.5);
     } else {
       // Phase 4: Warp dash exit to upper-left
       const wp = (ufoT - 6000) / 1000;
-      ufoX = 480 - Math.pow(wp, 2.5) * 260;
+      ufoX = layout.ufoBaseX - Math.pow(wp, 2.5) * ufoExitDelta;
       ufoY = 24 - wp * 36;
       warpTrail = true;
     }
@@ -512,16 +611,29 @@ function drawHeroPixelScene(time) {
   }
 
   // --- 5. Lower Foreground Rooftops & Industrial Structures ---
-  px(ctx, 365, 124, 86, 20, '#172336');
-  px(ctx, 368, 126, 80, 18, '#20304a');
-  px(ctx, 450, 118, 190, 20, '#0e1b2d');
-  px(ctx, 482, 124, 38, 14, '#142a42');
-  px(ctx, 487, 127, 25, 4, '#00f5ff');
-  // Utility poles & cables
-  px(ctx, 468, 116, 3, 22, '#090d16');
-  px(ctx, 462, 121, 15, 2, '#090d16');
-  px(ctx, 536, 114, 3, 24, '#090d16');
-  px(ctx, 530, 119, 15, 2, '#090d16');
+  if (isCompact) {
+    px(ctx, 230, 122, 54, 18, '#172336');
+    px(ctx, 233, 124, 48, 16, '#20304a');
+    px(ctx, 282, 118, 78, 20, '#0e1b2d');
+    px(ctx, 314, 124, 34, 14, '#142a42');
+    px(ctx, 319, 127, 22, 4, '#00f5ff');
+    // Utility poles
+    px(ctx, 270, 114, 3, 24, '#090d16');
+    px(ctx, 264, 119, 15, 2, '#090d16');
+    px(ctx, 338, 114, 3, 24, '#090d16');
+    px(ctx, 332, 119, 15, 2, '#090d16');
+  } else {
+    px(ctx, 365, 124, 86, 20, '#172336');
+    px(ctx, 368, 126, 80, 18, '#20304a');
+    px(ctx, 450, 118, 190, 20, '#0e1b2d');
+    px(ctx, 482, 124, 38, 14, '#142a42');
+    px(ctx, 487, 127, 25, 4, '#00f5ff');
+    // Utility poles & cables
+    px(ctx, 468, 116, 3, 22, '#090d16');
+    px(ctx, 462, 121, 15, 2, '#090d16');
+    px(ctx, 536, 114, 3, 24, '#090d16');
+    px(ctx, 530, 119, 15, 2, '#090d16');
+  }
 
   // --- 6. Animated Diagonal Pixel Rain (STRICTLY CLIPPED AT WINDOW) ---
   const rainSpeedMult = (weatherMode === 0) ? 0.42 : ((weatherMode === 2) ? 1.45 : 0.95);
@@ -530,10 +642,12 @@ function drawHeroPixelScene(time) {
   rainDrops.forEach((d, i) => {
     // In drizzle mode (mode 0), render fewer drops for a soft, calming atmosphere
     if (weatherMode === 0 && (i % 2 !== 0)) return;
+    if (isCompact && (i % 2 !== 0)) return;
 
     const ry = (d.y + time * 0.052 * d.speed * rainSpeedMult) % 136;
-    const rx = d.x - (ry * rainSlant);
-    if (rx >= 268 && rx <= W && ry <= 135) {
+    const baseRainX = isCompact ? (winX + ((i * 23) % (winW + 18))) : d.x;
+    const rx = baseRainX - (ry * rainSlant);
+    if (rx >= winX && rx <= W && ry <= 135) {
       const rainLen = Math.min(d.len * (weatherMode === 2 ? 1.4 : 1), 135 - ry);
       if (rainLen > 0) {
         const dropColor = lightningFlash > 0.4
@@ -549,7 +663,8 @@ function drawHeroPixelScene(time) {
   });
 
   // Trickling droplets running down the glass pane (触覚的な雨粒の雫)
-  windowTrickles.forEach(t => {
+  const activeTrickles = isCompact ? compactWindowTrickles : windowTrickles;
+  activeTrickles.forEach(t => {
     const trSpeed = (weatherMode === 0 ? 0.06 : (weatherMode === 1 ? 0.14 : 0.26));
     t.y = (t.y + trSpeed) % 133;
     px(ctx, t.x, t.y, 1.5, t.len, 'rgba(255, 255, 255, 0.32)');
@@ -562,88 +677,123 @@ function drawHeroPixelScene(time) {
   // ====================================================================
   // B. LOFT WINDOW MULLIONS, TRANSOMS & SKYLIGHT BEAMS
   // ====================================================================
-  ctx.fillStyle = '#121324';
-  ctx.beginPath();
-  ctx.moveTo(224, 0);
-  ctx.lineTo(298, 0);
-  ctx.lineTo(360, 35);
-  ctx.lineTo(224, 35);
-  ctx.closePath();
-  ctx.fill();
+  if (isCompact) {
+    ctx.fillStyle = '#121324';
+    ctx.beginPath();
+    ctx.moveTo(196, 0);
+    ctx.lineTo(256, 0);
+    ctx.lineTo(312, 33);
+    ctx.lineTo(196, 33);
+    ctx.closePath();
+    ctx.fill();
 
-  ctx.fillStyle = '#1c3452';
-  ctx.beginPath();
-  ctx.moveTo(238, 3);
-  ctx.lineTo(288, 3);
-  ctx.lineTo(334, 30);
-  ctx.lineTo(238, 30);
-  ctx.closePath();
-  ctx.fill();
+    ctx.fillStyle = '#1c3452';
+    ctx.beginPath();
+    ctx.moveTo(208, 3);
+    ctx.lineTo(248, 3);
+    ctx.lineTo(290, 28);
+    ctx.lineTo(208, 28);
+    ctx.closePath();
+    ctx.fill();
 
-  // Window Vertical & Horizontal Frame Bars
-  px(ctx, 268, 0, 4, 144, '#131421');
-  px(ctx, 307, 14, 4, 134, '#131421');
-  px(ctx, 352, 30, 6, 126, '#131421');
-  px(ctx, 268, 31, 88, 4, '#131421');
-  px(ctx, 268, 82, 88, 4, '#131421');
-  px(ctx, 268, 125, 88, 4, '#131421');
+    // Compact 3-pane loft window frame bars
+    px(ctx, 230, 0, 4, 144, '#131421');
+    px(ctx, 274, 14, 4, 132, '#131421');
+    px(ctx, 320, 30, 4, 122, '#131421');
+    px(ctx, 230, 31, 130, 3, '#131421');
+    px(ctx, 230, 82, 130, 3, '#131421');
+    px(ctx, 230, 125, 130, 3, '#131421');
+  } else {
+    ctx.fillStyle = '#121324';
+    ctx.beginPath();
+    ctx.moveTo(224, 0);
+    ctx.lineTo(298, 0);
+    ctx.lineTo(360, 35);
+    ctx.lineTo(224, 35);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#1c3452';
+    ctx.beginPath();
+    ctx.moveTo(238, 3);
+    ctx.lineTo(288, 3);
+    ctx.lineTo(334, 30);
+    ctx.lineTo(238, 30);
+    ctx.closePath();
+    ctx.fill();
+
+    // Window Vertical & Horizontal Frame Bars
+    px(ctx, 268, 0, 4, 144, '#131421');
+    px(ctx, 307, 14, 4, 134, '#131421');
+    px(ctx, 352, 30, 6, 126, '#131421');
+    px(ctx, 268, 31, 88, 4, '#131421');
+    px(ctx, 268, 82, 88, 4, '#131421');
+    px(ctx, 268, 125, 88, 4, '#131421');
+  }
 
   // ====================================================================
   // C. LEFT HALF: CYBER-DEVELOPER HIDEAWAY WALLS, FLOOR & LEDGE
   // ====================================================================
-  px(ctx, 0, 0, 270, 146, '#1d1734');
+  const wallRight = winX + 2;
+  px(ctx, 0, 0, wallRight, 146, '#1d1734');
   // Detailed Brick & Wall Panel Texture
-  for (let wx = 16; wx < 266; wx += 24) {
+  for (let wx = 16; wx < wallRight - 4; wx += 24) {
     px(ctx, wx, 0, 1, 144, '#140f26');
   }
   for (let wy = 14; wy < 135; wy += 18) {
-    px(ctx, 0, wy, 266, 1, '#241d40');
+    px(ctx, 0, wy, wallRight - 4, 1, '#241d40');
   }
 
   // Floor & Perspective Grid
-  px(ctx, 0, 144, 388, 36, '#1a2238');
+  const floorW = layout.floorWidth;
+  px(ctx, 0, 144, floorW, 36, '#1a2238');
   for (let fy = 148; fy < 180; fy += 6) {
-    px(ctx, 0, fy, 375, 1, '#121726');
+    px(ctx, 0, fy, Math.min(floorW, isCompact ? 360 : 375), 1, '#121726');
   }
-  for (let fx = 14; fx < 375; fx += 26) {
+  for (let fx = 14; fx < Math.min(floorW, isCompact ? 360 : 375); fx += 26) {
     px(ctx, fx, 144, 1, 36, '#121726');
   }
   // Ambient Cyan & Pink Neon Floor Reflections
-  px(ctx, 84, 152, 98, 18, 'rgba(0, 245, 255, 0.13)');
-  px(ctx, 14, 156, 48, 14, 'rgba(255, 42, 157, 0.10)');
+  px(ctx, 84 + layout.roomShiftX, 152, 98, 18, 'rgba(0, 245, 255, 0.13)');
+  px(ctx, Math.max(4, 14 + layout.roomShiftX), 156, 48, 14, 'rgba(255, 42, 157, 0.10)');
 
   // Raised Window Ledge & Storage Drawer Unit
-  px(ctx, 292, 138, 98, 22, '#232942');
-  px(ctx, 292, 138, 98, 3, '#3b4263');
-  px(ctx, 324, 116, 36, 30, '#1d1c2b');
-  px(ctx, 327, 119, 30, 11, '#2e2d42');
-  px(ctx, 327, 132, 30, 11, '#2e2d42');
-  px(ctx, 339, 123, 6, 2, '#7c7e96');
-  px(ctx, 339, 136, 6, 2, '#7c7e96');
+  px(ctx, layout.ledgeX, 138, layout.ledgeWidth, 22, '#232942');
+  px(ctx, layout.ledgeX, 138, layout.ledgeWidth, 3, '#3b4263');
+  px(ctx, layout.drawerX, 116, 36, 30, '#1d1c2b');
+  px(ctx, layout.drawerX + 3, 119, 30, 11, '#2e2d42');
+  px(ctx, layout.drawerX + 3, 132, 30, 11, '#2e2d42');
+  px(ctx, layout.drawerX + 15, 123, 6, 2, '#7c7e96');
+  px(ctx, layout.drawerX + 15, 136, 6, 2, '#7c7e96');
   // Soda Can on Drawer
-  px(ctx, 350, 108, 5, 8, '#e11d48');
-  px(ctx, 350, 108, 5, 1.5, '#ffffff');
+  px(ctx, layout.sodaX, 108, 5, 8, '#e11d48');
+  px(ctx, layout.sodaX, 108, 5, 1.5, '#ffffff');
 
   // Retro Mini Cartridge Rack (カセットラック: 赤・シアン・紫のミニゲーム)
-  px(ctx, 326, 114, 21, 2, '#0f172a'); // Rack tray
+  px(ctx, layout.rackX, 114, 21, 2, '#0f172a'); // Rack tray
   // Cartridge 1: Brake (Red) - lifts slightly on tap
   const c1Y = (cartridgeRackPulse > 0.4) ? 104 : 107;
-  px(ctx, 327, c1Y, 5, 7, '#ef4444');
-  px(ctx, 328, c1Y + 2, 3, 3, '#fef08a');
+  px(ctx, layout.rackX + 1, c1Y, 5, 7, '#ef4444');
+  px(ctx, layout.rackX + 2, c1Y + 2, 3, 3, '#fef08a');
   // Cartridge 2: Mirror (Cyan)
-  px(ctx, 333, 107, 5, 7, '#00f5ff');
-  px(ctx, 334, 109, 3, 3, '#0f172a');
+  px(ctx, layout.rackX + 7, 107, 5, 7, '#00f5ff');
+  px(ctx, layout.rackX + 8, 109, 3, 3, '#0f172a');
   // Cartridge 3: Mikiri (Purple)
-  px(ctx, 339, 107, 5, 7, '#a855f7');
-  px(ctx, 340, 109, 3, 3, '#fbcfe8');
+  px(ctx, layout.rackX + 13, 107, 5, 7, '#a855f7');
+  px(ctx, layout.rackX + 14, 109, 3, 3, '#fbcfe8');
 
   // ====================================================================
   // D. CEILING AC UNIT, FAN VENT, CABLES & NEON WALL SIGN
+  // Translated cleanly by layout.roomShiftX for compact mobile composition
   // ====================================================================
-  px(ctx, 8, 4, 62, 23, '#2e294e');
-  px(ctx, 11, 7, 56, 17, '#3d3763');
-  px(ctx, 14, 18, 50, 4, '#17132b');
-  px(ctx, 59, 10, 4, 2.5, '#00f5ff');
+  ctx.save();
+  ctx.translate(layout.roomShiftX, 0);
+
+  const acX = isCompact ? 14 : 8;
+  px(ctx, acX, 4, 62, 23, '#2e294e');
+  px(ctx, acX + 3, 7, 56, 17, '#3d3763');
+  px(ctx, acX + 6, 18, 50, 4, '#17132b');
+  px(ctx, acX + 51, 10, 4, 2.5, '#00f5ff');
 
   // Upgraded Industrial Wall Fan (換気扇)
   // Metallic outer chassis & bevel
@@ -1139,7 +1289,12 @@ function drawHeroPixelScene(time) {
   px(ctx, 171, 146, 4, 4, '#090812');  // Caster 2
   px(ctx, 185, 146, 4, 4, '#090812');  // Caster 3
 
+  // End roomShiftX transform before positioning cat with catShiftX
+  ctx.restore();
+
   // --- 7. Sleeping Tabby Cat on Cozy Woven Mat (Without white chin patch) ---
+  ctx.save();
+  ctx.translate(layout.catShiftX, 0);
   const catBreath = Math.floor(time / 700) % 2;
   // Cozy woven floor mat underneath cat
   px(ctx, 198, 148, 39, 5, '#101424'); // Mat floor shadow
@@ -1193,18 +1348,20 @@ function drawHeroPixelScene(time) {
   const zPhase = Math.floor(time / 550) % 3;
   if (zPhase >= 1) px(ctx, 220, 129, 3, 2, 'rgba(0, 245, 255, 0.65)');
   if (zPhase === 2) px(ctx, 225, 124, 4, 2, 'rgba(255, 42, 157, 0.7)');
+  ctx.restore();
 
   // Ambient Focus Lighting: In focus mode, gently dim the room surroundings for a cozy midnight feel
   if (roomLightMode === 'focus') {
     ctx.save();
     ctx.fillStyle = 'rgba(5, 7, 16, 0.40)';
-    ctx.fillRect(0, 0, 268, 180);
+    ctx.fillRect(0, 0, winX, 180);
     // Soft radial spotlight cut out around the desk lamp and keyboard
-    const focusSpot = ctx.createRadialGradient(92, 92, 12, 92, 92, 90);
+    const spotX = 92 + layout.roomShiftX;
+    const focusSpot = ctx.createRadialGradient(spotX, 92, 12, spotX, 92, 90);
     focusSpot.addColorStop(0, 'rgba(0, 0, 0, 0)');
     focusSpot.addColorStop(1, 'rgba(5, 7, 16, 0.35)');
     ctx.fillStyle = focusSpot;
-    ctx.fillRect(45, 45, 145, 100);
+    ctx.fillRect(Math.max(0, 45 + layout.roomShiftX), 45, 145, 100);
     ctx.restore();
   }
 }
@@ -1434,9 +1591,9 @@ function openAllGamesModal() {
   setTimeout(focusModalFirstElement, 20);
 }
 
-// Cartridge Buttons Event Listeners
+// Cartridge Buttons Event Listeners (Click & Keyboard)
 document.querySelectorAll('[data-game-id]').forEach(el => {
-  el.addEventListener('click', (e) => {
+  const handleCartridgeTrigger = (e) => {
     e.stopPropagation();
     const gameId = el.getAttribute('data-game-id');
     const action = el.getAttribute('data-action');
@@ -1457,7 +1614,19 @@ document.querySelectorAll('[data-game-id]').forEach(el => {
     } else {
       openCartridgeModal(gameId);
     }
-  });
+  };
+
+  el.addEventListener('click', handleCartridgeTrigger);
+  if (el.tagName !== 'BUTTON' && el.tagName !== 'A') {
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleCartridgeTrigger(e);
+      }
+    });
+  }
 });
 
 // Safe Element Listener Helper
@@ -1484,35 +1653,50 @@ if (btnEnterBase) {
   });
 }
 
-// Mobile Hero Pixel Art Camera Controls (desk / skyline / full)
-let activeHeroCamera = 'desk';
-const heroCamButtons = document.querySelectorAll('.hero-cam-btn');
-if (heroCanvas && heroCamButtons.length > 0) {
-  heroCamButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const cam = btn.getAttribute('data-hero-cam') || 'desk';
-      activeHeroCamera = cam;
-      heroCanvas.setAttribute('data-camera', cam);
-      heroCamButtons.forEach((b) => {
-        const isCurrent = b === btn;
-        b.classList.toggle('active', isCurrent);
-        b.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
-      });
-      play8BitSound('select');
-    });
-  });
+// Keep hero canvas resolution synchronized with responsive desktop/mobile layout
+syncHeroCanvasResolution();
+window.addEventListener('resize', syncHeroCanvasResolution);
+if (heroCompactMedia && typeof heroCompactMedia.addEventListener === 'function') {
+  heroCompactMedia.addEventListener('change', syncHeroCanvasResolution);
 }
 
 // Interactive Physical Environment Objects inside Hero Canvas (Tap to interact)
 let catBubbleTimer = null;
+const heroInteractHint = document.getElementById('hero-interact-hint');
+let heroHintTimer = null;
+
+function dismissHeroHint() {
+  if (heroHintTimer) {
+    clearTimeout(heroHintTimer);
+    heroHintTimer = null;
+  }
+  if (heroInteractHint && !heroInteractHint.classList.contains('is-hidden')) {
+    heroInteractHint.classList.add('is-hidden');
+  }
+  try {
+    sessionStorage.setItem('cn_hero_hint_seen', '1');
+  } catch (_) {}
+}
+
+if (heroInteractHint) {
+  let alreadySeen = false;
+  try {
+    alreadySeen = sessionStorage.getItem('cn_hero_hint_seen') === '1';
+  } catch (_) {}
+  if (alreadySeen) {
+    heroInteractHint.classList.add('is-hidden');
+  } else {
+    heroHintTimer = setTimeout(dismissHeroHint, 5500);
+  }
+}
+
 if (heroCanvas) {
   heroCanvas.addEventListener('click', (e) => {
+    dismissHeroHint();
     const rect = heroCanvas.getBoundingClientRect();
-    const isMobileHero = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    const layout = getActiveHeroLayout();
+    const isCompact = layout.mode === 'compact';
     const shellApi = window.CornerNeighborShell;
-    const camCfg = shellApi && typeof shellApi.resolveHeroCameraConfig === 'function'
-      ? shellApi.resolveHeroCameraConfig(isMobileHero ? activeHeroCamera : 'center')
-      : { fit: 'cover', objectPositionX: isMobileHero ? 0.05 : 0.5, objectPositionY: 0.5 };
 
     let canvasX;
     let canvasY;
@@ -1521,29 +1705,18 @@ if (heroCanvas) {
         clientX: e.clientX,
         clientY: e.clientY,
         rect,
-        canvasWidth: 640,
-        canvasHeight: 180,
-        fit: camCfg.fit,
-        objectPositionX: camCfg.objectPositionX,
-        objectPositionY: camCfg.objectPositionY,
+        canvasWidth: layout.width,
+        canvasHeight: layout.height,
+        fit: isCompact ? 'contain' : 'cover',
+        objectPositionX: 0.5,
+        objectPositionY: 0.5,
       });
       if (!mapped.inBounds) return;
       canvasX = mapped.x;
       canvasY = mapped.y;
     } else {
-      const canvasAspect = 640 / 180;
-      const elemAspect = rect.width / rect.height;
-      if (elemAspect < canvasAspect) {
-        const renderedWidth = rect.height * canvasAspect;
-        const offsetX = (renderedWidth - rect.width) * camCfg.objectPositionX;
-        canvasX = (e.clientX - rect.left + offsetX) / renderedWidth * 640;
-        canvasY = (e.clientY - rect.top) / rect.height * 180;
-      } else {
-        const renderedHeight = rect.width / canvasAspect;
-        const offsetY = (renderedHeight - rect.height) * camCfg.objectPositionY;
-        canvasX = (e.clientX - rect.left) / rect.width * 640;
-        canvasY = (e.clientY - rect.top + offsetY) / renderedHeight * 180;
-      }
+      canvasX = ((e.clientX - rect.left) / rect.width) * layout.width;
+      canvasY = ((e.clientY - rect.top) / rect.height) * layout.height;
     }
 
     const redrawIfReduced = () => {
@@ -1552,8 +1725,11 @@ if (heroCanvas) {
       }
     };
 
-    // 1. Industrial Wall Fan (換気扇): x: 139~163, y: 7~31
-    if (canvasX >= 135 && canvasX <= 167 && canvasY >= 5 && canvasY <= 33) {
+    const target = shellApi && typeof shellApi.detectHeroHitTarget === 'function'
+      ? shellApi.detectHeroHitTarget(canvasX, canvasY, layout)
+      : 'room';
+
+    if (target === 'fan') {
       fanRunning = !fanRunning;
       play8BitSound('switch_click');
       showRetroToast(fanRunning ? '🌀 換気扇を ON にしました' : '🌀 換気扇を停止しました');
@@ -1561,8 +1737,7 @@ if (heroCanvas) {
       return;
     }
 
-    // 2. Desk Lamp / Room Light Mode (電気スタンド / 部屋の明かり切替): x: 74~86, y: 78~103
-    if (canvasX >= 72 && canvasX <= 88 && canvasY >= 76 && canvasY <= 104) {
+    if (target === 'lamp') {
       roomLightMode = (roomLightMode === 'cozy' ? 'focus' : 'cozy');
       play8BitSound('switch_click');
       showRetroToast(roomLightMode === 'cozy' ? '💡 暖色リラックス照明に切替' : '💡 集中モード照明に切替');
@@ -1570,8 +1745,7 @@ if (heroCanvas) {
       return;
     }
 
-    // 3. Coffee Mug (デスク上のコーヒーマグ): x: 124~132, y: 95~105
-    if (canvasX >= 122 && canvasX <= 133 && canvasY >= 93 && canvasY <= 106) {
+    if (target === 'coffee') {
       coffeeSteamPulse = 1.0;
       play8BitSound('cup_tap');
       showRetroToast('☕ 深夜のホットコーヒーでひと息...');
@@ -1579,8 +1753,7 @@ if (heroCanvas) {
       return;
     }
 
-    // 4. Center CRT Monitor (開発画面切り替え): x: 87~128, y: 65~99
-    if (canvasX >= 87 && canvasX <= 128 && canvasY >= 65 && canvasY <= 99) {
+    if (target === 'monitor') {
       const cur = (manualCrtMode !== null) ? manualCrtMode : (Math.floor(performance.now() / 5000) % 5);
       manualCrtMode = (cur + 1) % 5;
       play8BitSound('select');
@@ -1589,8 +1762,7 @@ if (heroCanvas) {
       return;
     }
 
-    // 5. Cartridge Rack on Drawer (カセットラックの物理装填): x: 324~354, y: 104~124
-    if (canvasX >= 322 && canvasX <= 356 && canvasY >= 104 && canvasY <= 126) {
+    if (target === 'rack') {
       cartridgeRackPulse = 1.0;
       manualCrtMode = 4; // Display game test mode on CRT
       play8BitSound('tape_rewind');
@@ -1599,8 +1771,7 @@ if (heroCanvas) {
       return;
     }
 
-    // 6. Sleeping Cat (寝ている猫): x: 200~235, y: 130~155
-    if (canvasX >= 198 && canvasX <= 236 && canvasY >= 130 && canvasY <= 156) {
+    if (target === 'cat') {
       if (!catBubbleTimer) {
         play8BitSound('cat');
       }
@@ -1627,8 +1798,7 @@ if (heroCanvas) {
       return;
     }
 
-    // 7. Rain Window & Weather Shift (奥の雨窓・天候切り替え: 小雨→夜雨→雷雨): x >= 268, y <= 136
-    if (canvasX >= 268 && canvasY <= 136) {
+    if (target === 'window') {
       weatherMode = (weatherMode + 1) % 3;
       const weatherNames = ['🌧️ しとしと小雨モード', '☔ 深夜の雨音モード', '⚡ 雷雨モード'];
       if (weatherMode === 2) {
@@ -1763,34 +1933,6 @@ window.addEventListener('keydown', (e) => {
       }
     }
   }
-});
-
-// Reload Scene
-addListenerSafe('btn-reload-scene', 'click', () => {
-  boostPulse = 1.2;
-  play8BitSound('select');
-});
-
-// Latest Transmission JP / RAW Cipher Toggle
-addListenerSafe('btn-decode-log', 'click', () => {
-  const cipher = document.getElementById('transmission-cipher');
-  const jp = document.getElementById('transmission-jp');
-  if (cipher && jp) {
-    const showingCipher = cipher.style.display !== 'none';
-    cipher.style.display = showingCipher ? 'none' : 'block';
-    jp.style.display = showingCipher ? 'block' : 'none';
-    play8BitSound('select');
-  }
-});
-
-// Subscribe / Official Note Shortcut (Non-blocking toast + safe external link)
-addListenerSafe('intel-form', 'submit', (e) => {
-  e.preventDefault();
-  play8BitSound('coin');
-  showRetroToast('📡 公式noteの開発記録ページを開きます...');
-  setTimeout(() => {
-    window.open('https://note.com/hajikkogurashi01', '_blank', 'noopener,noreferrer');
-  }, 200);
 });
 
 // Bottom 3 Hardware Controller Tiles (Click & Keyboard Accessible)
@@ -2445,18 +2587,27 @@ if (crtScreen) {
 }
 
 // Mini CRT Global Keyboard Shortcuts: [Space] Action, [1-4] ROM Select, [R] Retry
+// Only active while the CRT console is visible in the viewport or focused so Space scrolls normally elsewhere.
 window.addEventListener('keydown', (e) => {
   const targetTag = (e.target && e.target.tagName) || '';
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(targetTag) || e.target?.isContentEditable) {
-    return;
-  }
   const modal = document.getElementById('retro-modal-backdrop');
-  if (modal && modal.classList.contains('open')) {
-    return;
-  }
-  if (e.ctrlKey || e.altKey || e.metaKey) {
-    return;
-  }
+  const isModalOpen = Boolean(modal && modal.classList.contains('open'));
+  const hubEl = document.getElementById('atelier-hub');
+  const isFocusInsideCrt = Boolean(hubEl && e.target && hubEl.contains(e.target));
+  const shellApi = window.CornerNeighborShell;
+
+  const canHandle = shellApi && typeof shellApi.shouldHandleCrtShortcut === 'function'
+    ? shellApi.shouldHandleCrtShortcut({
+        isCrtVisible,
+        isModalOpen,
+        isFocusInsideCrt,
+        targetTag,
+        isContentEditable: Boolean(e.target && e.target.isContentEditable),
+        hasModifier: Boolean(e.ctrlKey || e.altKey || e.metaKey),
+      })
+    : (!isModalOpen && !(e.ctrlKey || e.altKey || e.metaKey) && (isCrtVisible || isFocusInsideCrt));
+
+  if (!canHandle) return;
 
   const key = e.key;
   // Space: CRT Mini Game Action
@@ -2474,7 +2625,11 @@ window.addEventListener('keydown', (e) => {
     const cartId = romMap[key];
     if (cartId) {
       e.preventDefault();
-      switchCartridge(cartId);
+      const targetBtn = document.querySelector(`.mini-cart-item[data-cart="${cartId}"]`);
+      switchCartridge(cartId, targetBtn || undefined);
+      document.querySelectorAll('.mini-cart-item').forEach((item) => {
+        item.setAttribute('aria-pressed', item.getAttribute('data-cart') === cartId ? 'true' : 'false');
+      });
     }
     return;
   }
@@ -3595,7 +3750,7 @@ function drawMiniCrtFrame() {
 
 // IntersectionObserver + Page Visibility to fully pause rAF when off-screen or hidden
 let isHeroVisible = true;
-let isCrtVisible = true;
+let isCrtVisible = false;
 let rafId = null;
 
 function shouldAnimate() {

@@ -136,4 +136,139 @@ test('formatCrtActionText normalizes CLICK/TAP and Japanese equivalents for touc
   assert.equal(shell.formatCrtActionText(null, true), '');
 });
 
+test('resolveHeroSceneLayout provides valid wide (640x180) and compact mobile (360x180) geometry', () => {
+  const wide = shell.resolveHeroSceneLayout(false);
+  assert.equal(wide.mode, 'wide');
+  assert.equal(wide.width, 640);
+  assert.equal(wide.height, 180);
+  assert.equal(wide.windowX, 268);
 
+  const compact = shell.resolveHeroSceneLayout(true);
+  assert.equal(compact.mode, 'compact');
+  assert.equal(compact.width, 360);
+  assert.equal(compact.height, 180);
+  assert.equal(compact.windowX, 230);
+
+  // Every interactive hit box must remain strictly inside the canvas bounds on both modes
+  for (const layout of [wide, compact]) {
+    for (const [name, box] of Object.entries(layout.hitBoxes)) {
+      assert.ok(box.x1 >= 0 && box.x2 <= layout.width, `${layout.mode}.${name} X out of bounds`);
+      assert.ok(box.y1 >= 0 && box.y2 <= layout.height, `${layout.mode}.${name} Y out of bounds`);
+      assert.ok(box.x2 > box.x1 && box.y2 > box.y1, `${layout.mode}.${name} degenerate box`);
+    }
+  }
+});
+
+test('detectHeroHitTarget resolves all 7 interactive objects accurately on compact mobile and desktop layouts', () => {
+  const compact = shell.resolveHeroSceneLayout(true);
+  assert.equal(shell.detectHeroHitTarget(140, 18, compact), 'fan');
+  assert.equal(shell.detectHeroHitTarget(70, 90, compact), 'lamp');
+  assert.equal(shell.detectHeroHitTarget(118, 100, compact), 'coffee');
+  assert.equal(shell.detectHeroHitTarget(95, 80, compact), 'monitor');
+  assert.equal(shell.detectHeroHitTarget(305, 112, compact), 'rack');
+  assert.equal(shell.detectHeroHitTarget(205, 142, compact), 'cat');
+  assert.equal(shell.detectHeroHitTarget(270, 50, compact), 'window');
+  assert.equal(shell.detectHeroHitTarget(15, 15, compact), 'room');
+
+  const wide = shell.resolveHeroSceneLayout(false);
+  assert.equal(shell.detectHeroHitTarget(150, 18, wide), 'fan');
+  assert.equal(shell.detectHeroHitTarget(335, 112, wide), 'rack');
+  assert.equal(shell.detectHeroHitTarget(215, 142, wide), 'cat');
+  assert.equal(shell.detectHeroHitTarget(485, 30, wide), 'window');
+});
+
+test('index.html omits mobile camera switcher buttons in favor of unified responsive hero canvas', () => {
+  const indexHtml = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
+  assert.doesNotMatch(indexHtml, /hero-mobile-camera-bar/);
+  assert.doesNotMatch(indexHtml, /data-hero-cam=/);
+});
+
+test('legal pages use serious dark sans-serif layout with unified navigation and zero pixel fonts or legacy template CSS', () => {
+  for (const page of ['terms-of-service.html', 'privacy-policy.html']) {
+    const html = readFileSync(resolve(ROOT, page), 'utf8');
+    assert.match(html, /<body class="legal-page">/, `${page} must use legal-page body class`);
+    assert.match(html, /href="\/assets\/css\/site-shell-shared\.css"/, `${page} must load site-shell-shared.css`);
+    assert.match(html, /src="\/assets\/js\/site-shell\.js"/, `${page} must load site-shell.js`);
+    assert.match(html, /Noto\+Sans\+JP/, `${page} must load Noto Sans JP`);
+    assert.doesNotMatch(html, /DotGothic16|Silkscreen|Share\+Tech\+Mono|Press\+Start\+2P/, `${page} must not load pixel or playful fonts`);
+    assert.doesNotMatch(html, /assets\/css\/main\.css|HTML5 UP/, `${page} must not load legacy HTML5 UP stylesheet`);
+    assert.doesNotMatch(html, /js-font-mode-toggle/, `${page} must not expose pixel-font toggle`);
+  }
+});
+
+test('all 8 subpages use unified .cn-breadcrumb-bar starting from ホーム', () => {
+  const subpages = [
+    'minigames.html',
+    'coming-soon.html',
+    'portfolio.html',
+    'members.html',
+    'aboutus.html',
+    'news.html',
+    'terms-of-service.html',
+    'privacy-policy.html',
+  ];
+  for (const page of subpages) {
+    const html = readFileSync(resolve(ROOT, page), 'utf8');
+    assert.match(html, /class="cn-breadcrumb-bar"/, `${page} must use unified .cn-breadcrumb-bar`);
+    assert.match(html, /<a href="\/">ホーム<\/a>/, `${page} breadcrumb must link root as ホーム`);
+    assert.doesNotMatch(html, /Press\+Start\+2P/, `${page} must not load unused Press Start 2P font`);
+  }
+});
+
+test('minigames.html does not preload hidden 1x1 opacity:0 PNG thumbnails', () => {
+  const html = readFileSync(resolve(ROOT, 'minigames.html'), 'utf8');
+  assert.doesNotMatch(html, /opacity:\s*0[^>]*_thumbnail_/, 'minigames.html must not contain hidden thumbnail img tags');
+  assert.doesNotMatch(html, /_thumbnail_[\w-]+\.png/, 'minigames.html must not download unused PNG thumbnails');
+});
+
+test('shouldHandleCrtShortcut gates global shortcuts to visible/focused CRT without blocking forms or modals', () => {
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: false, isFocusInsideCrt: false }), false);
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: true, isFocusInsideCrt: false }), true);
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: false, isFocusInsideCrt: true }), true);
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: true, isModalOpen: true }), false);
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: true, hasModifier: true }), false);
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: true, targetTag: 'INPUT' }), false);
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: true, targetTag: 'textarea' }), false);
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: true, targetTag: 'SELECT' }), false);
+  assert.equal(shell.shouldHandleCrtShortcut({ isCrtVisible: true, isContentEditable: true }), false);
+  assert.equal(shell.shouldHandleCrtShortcut(null), false);
+});
+
+test('isMidnightAtelierHour matches integer hours 0..4 only', () => {
+  for (const h of [0, 1, 2, 3, 4]) {
+    assert.equal(shell.isMidnightAtelierHour(h), true, `hour ${h} should be midnight atelier`);
+  }
+  for (const h of [5, 12, 23, -1, 24, 2.5, Number.NaN]) {
+    assert.equal(shell.isMidnightAtelierHour(h), false, `hour ${h} should not be midnight atelier`);
+  }
+});
+
+test('site assets contain zero window.open calls, legacy 194x104 cartridge SVGs, or transition: all', () => {
+  const homeJs = readFileSync(resolve(ROOT, 'assets/js/home-atelier.js'), 'utf8');
+  assert.doesNotMatch(homeJs, /\bwindow\.open\(/);
+
+  for (const page of ['index.html', 'minigames.html']) {
+    const html = readFileSync(resolve(ROOT, page), 'utf8');
+    assert.doesNotMatch(html, /viewBox="0 0 194 104"/, `${page} must not retain legacy 194x104 cartridge SVG markup`);
+  }
+
+  const checkedFiles = [
+    'index.html',
+    'minigames.html',
+    'portfolio.html',
+    'coming-soon.html',
+    'members.html',
+    'aboutus.html',
+    'news.html',
+    '404.html',
+    'secret.html',
+    'terms-of-service.html',
+    'privacy-policy.html',
+    'assets/css/site-shell-shared.css',
+    'assets/css/home-atelier.css',
+  ];
+  for (const rel of checkedFiles) {
+    const content = readFileSync(resolve(ROOT, rel), 'utf8');
+    assert.doesNotMatch(content, /transition:\s*all\b/i, `${rel} must not use transition: all`);
+  }
+});

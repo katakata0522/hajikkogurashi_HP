@@ -200,6 +200,8 @@ function createStaticServer(rootDir = ROOT_DIR) {
       'Content-Type': contentType,
       'Content-Length': stat.size,
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
     });
 
     if (method === 'HEAD') {

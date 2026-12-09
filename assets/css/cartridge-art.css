@@ -1,0 +1,294 @@
+/* ============================================================================
+   CORNER NEIGHBOR — COLLECTIBLE PIXEL ROM CARTRIDGE ART & SLOT INTERACTIONS
+   Shared between index.html (game selection) and minigames.html (all 9 ROMs)
+   ============================================================================ */
+
+.cartridge-well {
+  position: relative;
+  background: radial-gradient(circle at 50% 34%, #191d32 0%, #0b0c14 100%);
+}
+
+/* Console cartridge slot lip shadow at bottom of chamber */
+.cartridge-well::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 6px;
+  height: 7px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 74%);
+  pointer-events: none;
+  z-index: 1;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+.cartridge-svg {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  max-width: 222px;
+  height: auto;
+  will-change: transform;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+}
+
+/* Tactile "eject/lift from console slot" feel on hover or keyboard focus */
+.game-card:hover .cartridge-svg,
+.game-card:focus-within .cartridge-svg,
+.rom-cartridge-card:hover .cartridge-svg,
+.rom-cartridge-card:focus-within .cartridge-svg,
+.cartridge-well:hover .cartridge-svg {
+  transform: translateY(-6px) scale(1.035);
+}
+
+.game-card:hover .cartridge-well::after,
+.rom-cartridge-card:hover .cartridge-well::after {
+  transform: scaleX(0.88);
+  opacity: 0.52;
+}
+
+/* Active LED glow boost when cartridge is lifted */
+.game-card:hover .led-green,
+.rom-cartridge-card:hover .led-green {
+  box-shadow: 0 0 9px #22c55e, 0 0 14px #4ade80;
+}
+.game-card:hover .led-pink,
+.rom-cartridge-card:hover .led-pink {
+  box-shadow: 0 0 9px #ec4899, 0 0 14px #f472b6;
+}
+
+/* Diagonal laminated / holographic sticker sheen sweep on hover */
+.cart-sheen-bar {
+  transform: translateX(0);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.game-card:hover .cart-sheen-bar,
+.game-card:focus-within .cart-sheen-bar,
+.rom-cartridge-card:hover .cart-sheen-bar,
+.rom-cartridge-card:focus-within .cart-sheen-bar,
+.cartridge-well:hover .cart-sheen-bar {
+  opacity: 0.28;
+  animation: cnCartSheenSweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.game-card:hover .cart-sheen-thin,
+.rom-cartridge-card:hover .cart-sheen-thin {
+  opacity: 0.36;
+  animation-delay: 0.05s;
+}
+
+/* ============================================================================
+   HOVER-TRIGGERED LABEL PIXEL-ART MICRO-ANIMATIONS
+   ============================================================================ */
+.game-card:hover .cart-anim-slash,
+.rom-cartridge-card:hover .cart-anim-slash,
+.cartridge-well:hover .cart-anim-slash {
+  animation: cnCartSlashFlash 0.65s ease-in-out infinite alternate;
+}
+
+.game-card:hover .cart-anim-split-top,
+.rom-cartridge-card:hover .cart-anim-split-top,
+.cartridge-well:hover .cart-anim-split-top {
+  animation: cnCartSplitTop 0.7s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+.game-card:hover .cart-anim-split-bot,
+.rom-cartridge-card:hover .cart-anim-split-bot,
+.cartridge-well:hover .cart-anim-split-bot {
+  animation: cnCartSplitBot 0.7s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+.game-card:hover .cart-anim-pulse,
+.rom-cartridge-card:hover .cart-anim-pulse,
+.cartridge-well:hover .cart-anim-pulse {
+  animation: cnCartPulse 0.85s ease-in-out infinite alternate;
+}
+
+.game-card:hover .cart-anim-spark,
+.rom-cartridge-card:hover .cart-anim-spark,
+.cartridge-well:hover .cart-anim-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cnCartSpark 0.75s ease-in-out infinite alternate;
+}
+
+.game-card:hover .cart-anim-float,
+.rom-cartridge-card:hover .cart-anim-float,
+.cartridge-well:hover .cart-anim-float {
+  animation: cnCartFloat 0.9s ease-in-out infinite alternate;
+}
+
+.game-card:hover .cart-anim-smoke,
+.rom-cartridge-card:hover .cart-anim-smoke,
+.cartridge-well:hover .cart-anim-smoke {
+  animation: cnCartSmoke 0.72s ease-out infinite;
+}
+
+.game-card:hover .cart-anim-blink,
+.rom-cartridge-card:hover .cart-anim-blink,
+.cartridge-well:hover .cart-anim-blink {
+  animation: cnCartBlink 0.45s steps(2, end) infinite;
+}
+
+.game-card:hover .cart-anim-alert,
+.rom-cartridge-card:hover .cart-anim-alert,
+.cartridge-well:hover .cart-anim-alert {
+  animation: cnCartAlert 0.42s steps(2, end) infinite;
+}
+
+.game-card:hover .cart-anim-belt,
+.rom-cartridge-card:hover .cart-anim-belt,
+.cartridge-well:hover .cart-anim-belt {
+  animation: cnCartBelt 0.6s linear infinite;
+}
+
+/* Subtle ambient vitality on touch-only devices where hover isn't persistent */
+@media (hover: none) {
+  .cart-anim-pulse {
+    animation: cnCartPulse 2.1s ease-in-out infinite alternate;
+  }
+  .cart-anim-blink {
+    animation: cnCartBlink 1.3s steps(2, end) infinite;
+  }
+}
+
+@keyframes cnCartSheenSweep {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.34;
+  }
+  85% {
+    opacity: 0.24;
+  }
+  100% {
+    transform: translateX(255px);
+    opacity: 0;
+  }
+}
+
+@keyframes cnCartSlashFlash {
+  0% {
+    opacity: 0.72;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(2px, -1px);
+  }
+}
+
+@keyframes cnCartSplitTop {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-2px, -1.5px);
+  }
+}
+
+@keyframes cnCartSplitBot {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(2px, 1.5px);
+  }
+}
+
+@keyframes cnCartPulse {
+  0% {
+    opacity: 0.68;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes cnCartSpark {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.82;
+  }
+  100% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes cnCartFloat {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes cnCartSmoke {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(-5px, -2px);
+    opacity: 0.35;
+  }
+}
+
+@keyframes cnCartBlink {
+  0% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes cnCartAlert {
+  0% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes cnCartBelt {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-8px);
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .cartridge-svg,
+  .cartridge-well::after,
+  .cart-sheen-bar {
+    transition: none !important;
+  }
+  .cart-sheen-bar,
+  .cart-anim-slash,
+  .cart-anim-split-top,
+  .cart-anim-split-bot,
+  .cart-anim-pulse,
+  .cart-anim-spark,
+  .cart-anim-float,
+  .cart-anim-smoke,
+  .cart-anim-blink,
+  .cart-anim-alert,
+  .cart-anim-belt {
+    animation: none !important;
+  }
+}
